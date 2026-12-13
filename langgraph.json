@@ -1,0 +1,8 @@
+{
+  "node_version": "24",
+  "dependencies": ["."],
+  "graphs": {
+    "kanban_agent": "./agent/graph.ts:agent"
+  },
+  "env": ".env"
+}

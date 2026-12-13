@@ -1,0 +1,57 @@
+{
+  "name": "checkanban",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.24.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "nuxt dev --port 3310",
+    "build": "nuxt build",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare",
+    "agent:dev": "langgraphjs dev --port 2125 --no-browser",
+    "agent:test": "langgraphjs dev --port 2126 --no-browser --no-reload --config langgraph.test.json",
+    "import:notion": "tsx --env-file-if-exists=.env scripts/import-notion.ts",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "typecheck": "nuxt typecheck"
+  },
+  "dependencies": {
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/nanum-gothic": "^5.3.1",
+    "@iconify-json/lucide": "^1.2.165",
+    "@internationalized/date": "^3.12.4",
+    "@langchain/core": "^1.5.4",
+    "@langchain/langgraph": "^1.7.8",
+    "@langchain/langgraph-checkpoint": "^1.2.3",
+    "@langchain/langgraph-sdk": "^1.17.1",
+    "@langchain/openai": "^1.8.7",
+    "@langchain/vue": "^1.2.16",
+    "@nuxt/ui": "^4.13.2",
+    "@tanstack/vue-table": "8.21.3",
+    "@vueuse/core": "^15.1.0",
+    "@vueuse/nuxt": "^15.1.0",
+    "deepagents": "^1.17.3",
+    "dompurify": "^3.5.1",
+    "langchain": "^1.6.11",
+    "marked": "^18.4.1",
+    "nuxt": "^4.7.1",
+    "nuxt-auth-utils": "0.6.4",
+    "vue": "^3.5.0",
+    "vue-draggable-plus": "^0.6.0",
+    "vue-router": "^4.5.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@langchain/langgraph-cli": "^1.10.0",
+    "@playwright/test": "^1.65.2",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.0",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.1"
+  },
+  "license": "MIT"
+}

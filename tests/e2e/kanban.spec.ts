@@ -1,0 +1,107 @@
+import { expect, test } from '@playwright/test'
+import { addDays, dayKey, weekday } from '../../shared/dates'
+import { createTask, field, login } from './helpers'
+
+const today = () => dayKey(new Date(), 'Asia/Seoul')
+/** Fri/Sat/Sun belong to the report that ends next Thursday. */
+const reportAnchorFor = (day: string) => [5, 6, 0].includes(weekday(day)) ? addDays(day, (8 - weekday(day)) % 7 || 1) : day
+
+test('mock login gates the app', async ({ page }) => {
+  // The report week containing today (weeks run Fri → Thu; weekends roll into the next report).
+  await page.goto(`/weekly?date=${reportAnchorFor(today())}`)
+  await expect(page).toHaveURL(/\/login\?redirect=/)
+  await page.waitForSelector('html[data-hydrated]')
+  await page.getByTestId('mock-login').click()
+  await expect(page).toHaveURL(/\/weekly/)
+})
+
+test('create a task, edit it in the peek, log work, see it in daily and weekly', async ({ page }) => {
+  await login(page)
+  const title = `E2E 작업 ${Date.now()}`
+  await createTask(page, title)
+
+  // Open peek and change status
+  await page.getByTestId('task-card').filter({ hasText: title }).click()
+  const detail = page.getByTestId('task-detail')
+  await expect(detail).toBeVisible()
+  await detail.getByTestId('status-doing').click()
+  await expect(page.getByTestId('cell-doing').getByTestId('task-card').filter({ hasText: title })).toBeVisible()
+
+  // Summary autosave
+  await field(detail, 'task-summary').fill('요약 내용')
+  // Worklog
+  await field(detail, 'worklog-input').fill('오늘 첫 구현')
+  await detail.getByTestId('worklog-add').click()
+  await expect(detail.getByTestId('worklogs')).toContainText('오늘 첫 구현')
+  await page.waitForTimeout(900)
+  await page.keyboard.press('Escape')
+
+  await page.goto('/daily')
+  await expect(page.getByTestId('report-task').filter({ hasText: title })).toContainText('오늘 첫 구현')
+
+  // The report week containing today (weeks run Fri → Thu; weekends roll into the next report).
+  await page.goto(`/weekly?date=${reportAnchorFor(today())}`)
+  await expect(page.getByTestId('report-task').filter({ hasText: title })).toContainText('오늘 첫 구현')
+
+  await page.goto('/tasks')
+  await field(page, 'table-search').fill('E2E 작업')
+  await expect(page.getByTestId('tasks-table')).toContainText(title)
+  await expect(page.getByTestId('tasks-table')).toContainText('요약 내용')
+})
+
+test('drag a card to another column', async ({ page }) => {
+  await login(page)
+  const title = `드래그 ${Date.now()}`
+  await createTask(page, title)
+
+  const card = page.getByTestId('cell-todo').getByTestId('task-card').filter({ hasText: title })
+  await page.waitForLoadState('networkidle')
+  await page.waitForTimeout(300)
+  const from = (await card.boundingBox())!
+  const to = (await page.getByTestId('cell-review').first().boundingBox())!
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(from.x + from.width / 2 + 12, from.y + from.height / 2 + 6, { steps: 4 })
+  await page.mouse.move(to.x + to.width / 2, to.y + 16, { steps: 25 })
+  await page.mouse.up()
+
+  await expect(page.getByTestId('cell-review').getByTestId('task-card').filter({ hasText: title })).toBeVisible()
+  await page.reload()
+  await expect(page.getByTestId('cell-review').getByTestId('task-card').filter({ hasText: title })).toBeVisible()
+})
+
+test('delete a task from the peek', async ({ page }) => {
+  await login(page)
+  const title = `삭제 ${Date.now()}`
+  await createTask(page, title)
+  await page.getByTestId('task-card').filter({ hasText: title }).click()
+  await page.getByTestId('peek-delete').click()
+  await page.getByTestId('confirm-delete').click()
+  await expect(page.getByTestId('task-card').filter({ hasText: title })).toHaveCount(0)
+})
+
+test('agent answers using kanban tools', async ({ page }) => {
+  await login(page)
+  await page.getByRole('button', { name: '에이전트' }).click()
+  const prompt = field(page, 'chat-prompt')
+  await prompt.fill('현황 알려줘')
+  await prompt.press('Enter')
+  await expect(page.getByTestId('chat-messages')).toContainText('마감 지난 작업', { timeout: 30_000 })
+})
+
+test('MCP endpoint lists tools with a bearer token', async ({ page, playwright }) => {
+  const request = await playwright.request.newContext({ baseURL: 'http://127.0.0.1:3311' })
+  await login(page)
+  const { token } = await page.evaluate(() => fetch('/api/tokens', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name: 'e2e' })
+  }).then(r => r.json()))
+  const response = await request.post('/mcp', {
+    headers: { authorization: `Bearer ${token}` },
+    data: { jsonrpc: '2.0', id: 1, method: 'tools/list' }
+  })
+  const body = await response.json()
+  expect(body.result.tools.map((t: { name: string }) => t.name)).toContain('weekly_report')
+  expect((await request.post('/mcp', { data: { jsonrpc: '2.0', id: 1, method: 'tools/list' } })).status()).toBe(401)
+})

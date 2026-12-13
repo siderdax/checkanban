@@ -1,0 +1,17 @@
+node_modules
+.nuxt
+.output
+.data
+.shots*
+data
+.env
+.env.*
+!.env.example
+test-results
+playwright-report
+coverage
+*.log
+.DS_Store
+
+# LangGraph API
+.langgraph_api

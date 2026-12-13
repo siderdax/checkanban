@@ -1,0 +1,69 @@
+export const DEFAULT_TIMEZONE = 'Asia/Seoul'
+
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
+
+/** YYYY-MM-DD of an instant in the given time zone. */
+export function dayKey(value: Date | string | number = new Date(), timeZone = DEFAULT_TIMEZONE): string {
+  const date = value instanceof Date ? value : new Date(value)
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(date)
+}
+
+export function isDayKey(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const date = new Date(`${value}T00:00:00Z`)
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+}
+
+/** Calendar arithmetic on YYYY-MM-DD keys, independent of the host time zone. */
+export function addDays(day: string, amount: number): string {
+  const date = new Date(`${day}T00:00:00Z`)
+  date.setUTCDate(date.getUTCDate() + amount)
+  return date.toISOString().slice(0, 10)
+}
+
+/** 0 = Sunday … 6 = Saturday */
+export function weekday(day: string): number {
+  return new Date(`${day}T00:00:00Z`).getUTCDay()
+}
+
+export function weekdayLabel(day: string): string {
+  return WEEKDAYS[weekday(day)]!
+}
+
+export function isWeekend(day: string): boolean {
+  const value = weekday(day)
+  return value === 0 || value === 6
+}
+
+/**
+ * Report week: last week's Friday through this week's Thursday.
+ * "This week" is the Monday–Sunday week that contains the anchor day.
+ */
+export function reportWeek(anchor: string): { start: string, end: string, days: string[] } {
+  const monday = addDays(anchor, -((weekday(anchor) + 6) % 7))
+  const start = addDays(monday, -3)
+  const end = addDays(monday, 3)
+  const days: string[] = []
+  for (let day = start; day <= end; day = addDays(day, 1)) days.push(day)
+  return { start, end, days }
+}
+
+export function shortDay(day: string): string {
+  const [, month, date] = day.split('-')
+  return `${Number(month)}/${Number(date)} ${weekdayLabel(day)}`
+}
+
+export function longDay(day: string): string {
+  const [year, month, date] = day.split('-')
+  return `${year}년 ${Number(month)}월 ${Number(date)}일 (${weekdayLabel(day)})`
+}
+
+/** Days from `from` to `to` (positive when `to` is later). */
+export function diffDays(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000)
+}

@@ -1,0 +1,703 @@
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import type { DatabaseSync, SQLInputValue } from 'node:sqlite'
+import { addDays, dayKey, DEFAULT_TIMEZONE, reportWeek } from '../../shared/dates'
+import type {
+  Activity,
+  ActivityKind,
+  ApiToken,
+  AuthUser,
+  DailyReport,
+  Project,
+  ProjectColor,
+  ReportProjectGroup,
+  ReportTask,
+  Task,
+  TaskDetail,
+  TaskStatus,
+  WeeklyReport,
+  Worklog
+} from '../../shared/types'
+import type { TaskCreateInput, TaskListQuery, TaskPatchInput } from '../../shared/schemas'
+
+type Row = Record<string, unknown>
+
+const SCHEMA_VERSION = 1
+
+export function migrate(db: DatabaseSync) {
+  const version = Number((db.prepare('PRAGMA user_version').get() as Row).user_version ?? 0)
+  if (version >= SCHEMA_VERSION) return
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS users (
+      id TEXT PRIMARY KEY,
+      provider TEXT NOT NULL,
+      provider_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      email TEXT,
+      avatar TEXT,
+      created_at TEXT NOT NULL,
+      UNIQUE (provider, provider_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS projects (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      color TEXT NOT NULL DEFAULT 'neutral',
+      sort_order REAL NOT NULL DEFAULT 0,
+      hidden INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      UNIQUE (user_id, name)
+    );
+
+    CREATE TABLE IF NOT EXISTS tasks (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      project_id TEXT REFERENCES projects(id) ON DELETE SET NULL,
+      title TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'todo',
+      progress INTEGER,
+      summary TEXT NOT NULL DEFAULT '',
+      body TEXT NOT NULL DEFAULT '',
+      due_date TEXT,
+      due_end_date TEXT,
+      sort_order REAL NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      completed_at TEXT,
+      completed_day TEXT,
+      notion_url TEXT
+    );
+    CREATE INDEX IF NOT EXISTS tasks_user_status ON tasks(user_id, status, sort_order);
+    CREATE INDEX IF NOT EXISTS tasks_user_completed ON tasks(user_id, completed_day);
+    CREATE UNIQUE INDEX IF NOT EXISTS tasks_notion_url ON tasks(user_id, notion_url) WHERE notion_url IS NOT NULL;
+
+    CREATE TABLE IF NOT EXISTS worklogs (
+      id TEXT PRIMARY KEY,
+      task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      date TEXT NOT NULL,
+      content TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS worklogs_user_date ON worklogs(user_id, date);
+    CREATE INDEX IF NOT EXISTS worklogs_task ON worklogs(task_id, date);
+
+    CREATE TABLE IF NOT EXISTS activities (
+      id TEXT PRIMARY KEY,
+      task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL,
+      from_value TEXT,
+      to_value TEXT,
+      day TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS activities_user_day ON activities(user_id, day);
+    CREATE INDEX IF NOT EXISTS activities_task ON activities(task_id, created_at);
+
+    CREATE TABLE IF NOT EXISTS api_tokens (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      prefix TEXT NOT NULL,
+      token_hash TEXT NOT NULL UNIQUE,
+      created_at TEXT NOT NULL,
+      last_used_at TEXT
+    );
+  `)
+  db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`)
+}
+
+function nowIso() {
+  return new Date().toISOString()
+}
+
+function str(value: unknown): string {
+  return value == null ? '' : String(value)
+}
+
+function strOrNull(value: unknown): string | null {
+  return value == null || value === '' ? null : String(value)
+}
+
+function toUser(row: Row): AuthUser {
+  return {
+    id: str(row.id),
+    provider: str(row.provider),
+    name: str(row.name),
+    email: strOrNull(row.email),
+    avatar: strOrNull(row.avatar)
+  }
+}
+
+function toProject(row: Row): Project {
+  return {
+    id: str(row.id),
+    name: str(row.name),
+    color: str(row.color) as ProjectColor,
+    sortOrder: Number(row.sort_order ?? 0),
+    hidden: Boolean(row.hidden),
+    createdAt: str(row.created_at),
+    ...(row.task_count != null ? { taskCount: Number(row.task_count) } : {}),
+    ...(row.open_count != null ? { openCount: Number(row.open_count) } : {})
+  }
+}
+
+function toTask(row: Row, withBody = false): Task {
+  const task: Task = {
+    id: str(row.id),
+    title: str(row.title),
+    status: str(row.status) as TaskStatus,
+    projectId: strOrNull(row.project_id),
+    progress: row.progress == null ? null : Number(row.progress),
+    summary: str(row.summary),
+    dueDate: strOrNull(row.due_date),
+    dueEndDate: strOrNull(row.due_end_date),
+    sortOrder: Number(row.sort_order ?? 0),
+    createdAt: str(row.created_at),
+    updatedAt: str(row.updated_at),
+    completedAt: strOrNull(row.completed_at),
+    notionUrl: strOrNull(row.notion_url),
+    hasBody: row.has_body != null ? Boolean(row.has_body) : undefined
+  }
+  if (withBody) task.body = str(row.body)
+  return task
+}
+
+function toWorklog(row: Row): Worklog {
+  return {
+    id: str(row.id),
+    taskId: str(row.task_id),
+    date: str(row.date),
+    content: str(row.content),
+    createdAt: str(row.created_at),
+    updatedAt: str(row.updated_at)
+  }
+}
+
+function toActivity(row: Row): Activity {
+  return {
+    id: str(row.id),
+    taskId: str(row.task_id),
+    kind: str(row.kind) as ActivityKind,
+    fromValue: strOrNull(row.from_value),
+    toValue: strOrNull(row.to_value),
+    day: str(row.day),
+    createdAt: str(row.created_at)
+  }
+}
+
+const TASK_COLUMNS = `t.id, t.title, t.status, t.project_id, t.progress, t.summary, t.due_date, t.due_end_date,
+  t.sort_order, t.created_at, t.updated_at, t.completed_at, t.notion_url, (length(t.body) > 0) AS has_body`
+
+/** Text fields that are coalesced into one activity per task per day. */
+const COALESCED_KINDS = new Set<ActivityKind>(['title', 'summary', 'body', 'progress', 'due'])
+
+export interface RepositoryOptions {
+  timezone?: string
+}
+
+export interface ImportTaskInput {
+  notionUrl: string
+  title: string
+  status: TaskStatus
+  projectName: string | null
+  progress: number | null
+  summary: string
+  body: string
+  dueDate: string | null
+  dueEndDate: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export function createRepository(db: DatabaseSync, options: RepositoryOptions = {}) {
+  const timezone = options.timezone || DEFAULT_TIMEZONE
+  const today = () => dayKey(new Date(), timezone)
+  const toDay = (iso: string) => dayKey(iso, timezone)
+
+  function all(sql: string, ...params: SQLInputValue[]): Row[] {
+    return db.prepare(sql).all(...params) as Row[]
+  }
+
+  function get(sql: string, ...params: SQLInputValue[]): Row | undefined {
+    return db.prepare(sql).get(...params) as Row | undefined
+  }
+
+  function run(sql: string, ...params: SQLInputValue[]) {
+    return db.prepare(sql).run(...params)
+  }
+
+  function transaction<T>(fn: () => T): T {
+    db.exec('BEGIN')
+    try {
+      const result = fn()
+      db.exec('COMMIT')
+      return result
+    } catch (error) {
+      db.exec('ROLLBACK')
+      throw error
+    }
+  }
+
+  function logActivity(userId: string, taskId: string, kind: ActivityKind, fromValue: unknown, toValue: unknown, at = nowIso()) {
+    const day = toDay(at)
+    const from = fromValue == null ? null : String(fromValue)
+    const to = toValue == null ? null : String(toValue)
+
+    if (COALESCED_KINDS.has(kind)) {
+      const existing = get(
+        'SELECT id, from_value FROM activities WHERE task_id = ? AND kind = ? AND day = ? ORDER BY created_at DESC LIMIT 1',
+        taskId, kind, day
+      )
+      if (existing) {
+        // Keep the first "from" of the day; drop the entry when the value returned to where it started.
+        if (strOrNull(existing.from_value) === to && kind !== 'body') {
+          run('DELETE FROM activities WHERE id = ?', str(existing.id))
+        } else {
+          run('UPDATE activities SET to_value = ?, created_at = ? WHERE id = ?', kind === 'body' ? null : to, at, str(existing.id))
+        }
+        return
+      }
+    }
+
+    run(
+      'INSERT INTO activities (id, task_id, user_id, kind, from_value, to_value, day, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      randomUUID(), taskId, userId, kind, kind === 'body' ? null : from, kind === 'body' ? null : to, day, at
+    )
+  }
+
+  // ---------------------------------------------------------------- users
+
+  function upsertUser(input: { provider: string, providerId: string, name: string, email?: string | null, avatar?: string | null }): AuthUser {
+    const existing = get('SELECT * FROM users WHERE provider = ? AND provider_id = ?', input.provider, input.providerId)
+    if (existing) {
+      run('UPDATE users SET name = ?, email = ?, avatar = ? WHERE id = ?',
+        input.name, input.email ?? null, input.avatar ?? null, str(existing.id))
+      return toUser({ ...existing, name: input.name, email: input.email ?? null, avatar: input.avatar ?? null })
+    }
+    const id = randomUUID()
+    run('INSERT INTO users (id, provider, provider_id, name, email, avatar, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      id, input.provider, input.providerId, input.name, input.email ?? null, input.avatar ?? null, nowIso())
+    return toUser(get('SELECT * FROM users WHERE id = ?', id)!)
+  }
+
+  function getUser(id: string): AuthUser | null {
+    const row = get('SELECT * FROM users WHERE id = ?', id)
+    return row ? toUser(row) : null
+  }
+
+  // ---------------------------------------------------------------- tokens
+
+  function hashToken(token: string) {
+    return createHash('sha256').update(token).digest('hex')
+  }
+
+  function createToken(userId: string, name: string): { token: string, info: ApiToken } {
+    const token = `ckb_${randomBytes(24).toString('base64url')}`
+    const id = randomUUID()
+    const createdAt = nowIso()
+    const prefix = token.slice(0, 10)
+    run('INSERT INTO api_tokens (id, user_id, name, prefix, token_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+      id, userId, name, prefix, hashToken(token), createdAt)
+    return { token, info: { id, name, prefix, createdAt, lastUsedAt: null } }
+  }
+
+  function listTokens(userId: string): ApiToken[] {
+    return all('SELECT * FROM api_tokens WHERE user_id = ? ORDER BY created_at DESC', userId).map(row => ({
+      id: str(row.id),
+      name: str(row.name),
+      prefix: str(row.prefix),
+      createdAt: str(row.created_at),
+      lastUsedAt: strOrNull(row.last_used_at)
+    }))
+  }
+
+  function deleteToken(userId: string, id: string): boolean {
+    return Number(run('DELETE FROM api_tokens WHERE id = ? AND user_id = ?', id, userId).changes) > 0
+  }
+
+  function verifyToken(token: string): AuthUser | null {
+    const row = get('SELECT * FROM api_tokens WHERE token_hash = ?', hashToken(token))
+    if (!row) return null
+    run('UPDATE api_tokens SET last_used_at = ? WHERE id = ?', nowIso(), str(row.id))
+    return getUser(str(row.user_id))
+  }
+
+  // ---------------------------------------------------------------- projects
+
+  function listProjects(userId: string): Project[] {
+    return all(`
+      SELECT p.*,
+        (SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id) AS task_count,
+        (SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.status != 'done') AS open_count
+      FROM projects p WHERE p.user_id = ? ORDER BY p.sort_order, p.created_at
+    `, userId).map(toProject)
+  }
+
+  function getProject(userId: string, id: string): Project | null {
+    const row = get('SELECT * FROM projects WHERE id = ? AND user_id = ?', id, userId)
+    return row ? toProject(row) : null
+  }
+
+  function findProjectByName(userId: string, name: string): Project | null {
+    const row = get('SELECT * FROM projects WHERE user_id = ? AND lower(name) = lower(?)', userId, name.trim())
+    return row ? toProject(row) : null
+  }
+
+  function createProject(userId: string, input: { name: string, color?: ProjectColor, hidden?: boolean }): Project {
+    const existing = findProjectByName(userId, input.name)
+    if (existing) return existing
+    const id = randomUUID()
+    const max = Number(get('SELECT COALESCE(MAX(sort_order), 0) AS m FROM projects WHERE user_id = ?', userId)?.m ?? 0)
+    run('INSERT INTO projects (id, user_id, name, color, sort_order, hidden, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      id, userId, input.name.trim(), input.color ?? 'neutral', max + 1, input.hidden ? 1 : 0, nowIso())
+    return getProject(userId, id)!
+  }
+
+  function updateProject(userId: string, id: string, patch: { name?: string, color?: ProjectColor, hidden?: boolean, sortOrder?: number }): Project | null {
+    const current = getProject(userId, id)
+    if (!current) return null
+    if (patch.name && patch.name.trim().toLowerCase() !== current.name.toLowerCase()) {
+      const clash = findProjectByName(userId, patch.name)
+      if (clash && clash.id !== id) throw new Error('같은 이름의 프로젝트가 있습니다.')
+    }
+    run('UPDATE projects SET name = ?, color = ?, hidden = ?, sort_order = ? WHERE id = ? AND user_id = ?',
+      patch.name?.trim() ?? current.name,
+      patch.color ?? current.color,
+      (patch.hidden ?? current.hidden) ? 1 : 0,
+      patch.sortOrder ?? current.sortOrder,
+      id, userId)
+    return getProject(userId, id)
+  }
+
+  function deleteProject(userId: string, id: string): boolean {
+    return Number(run('DELETE FROM projects WHERE id = ? AND user_id = ?', id, userId).changes) > 0
+  }
+
+  function resolveProjectId(userId: string, projectId: string | null | undefined): string | null {
+    if (!projectId) return null
+    const byId = getProject(userId, projectId)
+    if (byId) return byId.id
+    const byName = findProjectByName(userId, projectId)
+    if (byName) return byName.id
+    throw new Error('프로젝트를 찾을 수 없습니다.')
+  }
+
+  // ---------------------------------------------------------------- tasks
+
+  function listTasks(userId: string, query: TaskListQuery = {}): Task[] {
+    const where: string[] = ['t.user_id = ?']
+    const params: SQLInputValue[] = [userId]
+
+    if (query.q) {
+      where.push('(t.title LIKE ? OR t.summary LIKE ? OR t.body LIKE ?)')
+      const like = `%${query.q}%`
+      params.push(like, like, like)
+    }
+    if (query.status) {
+      where.push('t.status = ?')
+      params.push(query.status)
+    }
+    if (query.projectId) {
+      if (query.projectId === 'none') {
+        where.push('t.project_id IS NULL')
+      } else {
+        where.push('t.project_id = ?')
+        params.push(query.projectId)
+      }
+    }
+    if (query.openOnly) {
+      where.push(`t.status != 'done'`)
+    } else if (query.doneSince) {
+      where.push(`(t.status != 'done' OR t.completed_day >= ?)`)
+      params.push(query.doneSince)
+    }
+
+    params.push(query.limit ?? 2000)
+    return all(`
+      SELECT ${TASK_COLUMNS} FROM tasks t
+      WHERE ${where.join(' AND ')}
+      ORDER BY CASE WHEN t.status = 'done' THEN 1 ELSE 0 END, t.sort_order, t.updated_at DESC
+      LIMIT ?
+    `, ...params).map(row => toTask(row))
+  }
+
+  function getTask(userId: string, id: string): TaskDetail | null {
+    const row = get(`SELECT ${TASK_COLUMNS}, t.body FROM tasks t WHERE t.id = ? AND t.user_id = ?`, id, userId)
+    if (!row) return null
+    return {
+      ...toTask(row, true),
+      body: str(row.body),
+      worklogs: all('SELECT * FROM worklogs WHERE task_id = ? ORDER BY date DESC, created_at DESC', id).map(toWorklog),
+      activities: all('SELECT * FROM activities WHERE task_id = ? ORDER BY created_at DESC LIMIT 200', id).map(toActivity)
+    }
+  }
+
+  function topSortOrder(userId: string, status: TaskStatus): number {
+    const min = get('SELECT MIN(sort_order) AS m FROM tasks WHERE user_id = ? AND status = ?', userId, status)?.m
+    return min == null ? 0 : Number(min) - 1024
+  }
+
+  function createTask(userId: string, input: TaskCreateInput): TaskDetail {
+    const id = randomUUID()
+    const at = nowIso()
+    const status = input.status ?? 'todo'
+    const projectId = resolveProjectId(userId, input.projectId)
+    const progress = status === 'done' ? 100 : (input.progress ?? null)
+
+    transaction(() => {
+      run(`INSERT INTO tasks (id, user_id, project_id, title, status, progress, summary, body, due_date, due_end_date,
+          sort_order, created_at, updated_at, completed_at, completed_day)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      id, userId, projectId, (input.title ?? '').trim(), status, progress, input.summary ?? '', input.body ?? '',
+      input.dueDate ?? null, input.dueEndDate ?? null, topSortOrder(userId, status), at, at,
+      status === 'done' ? at : null, status === 'done' ? toDay(at) : null)
+      logActivity(userId, id, 'created', null, status, at)
+    })
+
+    return getTask(userId, id)!
+  }
+
+  function updateTask(userId: string, id: string, patch: TaskPatchInput): TaskDetail | null {
+    const current = get('SELECT * FROM tasks WHERE id = ? AND user_id = ?', id, userId)
+    if (!current) return null
+    const at = nowIso()
+
+    const next = {
+      title: patch.title ?? str(current.title),
+      status: (patch.status ?? str(current.status)) as TaskStatus,
+      projectId: patch.projectId !== undefined ? resolveProjectId(userId, patch.projectId) : strOrNull(current.project_id),
+      progress: patch.progress !== undefined ? patch.progress : (current.progress == null ? null : Number(current.progress)),
+      summary: patch.summary ?? str(current.summary),
+      body: patch.body ?? str(current.body),
+      dueDate: patch.dueDate !== undefined ? patch.dueDate : strOrNull(current.due_date),
+      dueEndDate: patch.dueEndDate !== undefined ? patch.dueEndDate : strOrNull(current.due_end_date),
+      sortOrder: patch.sortOrder ?? Number(current.sort_order),
+      completedAt: strOrNull(current.completed_at),
+      completedDay: strOrNull(current.completed_day)
+    }
+
+    const statusChanged = next.status !== current.status
+    if (statusChanged) {
+      if (next.status === 'done') {
+        next.completedAt = at
+        next.completedDay = toDay(at)
+        if (patch.progress === undefined) next.progress = 100
+      } else if (current.status === 'done') {
+        next.completedAt = null
+        next.completedDay = null
+      }
+      if (patch.sortOrder === undefined) next.sortOrder = topSortOrder(userId, next.status)
+    }
+
+    transaction(() => {
+      run(`UPDATE tasks SET title = ?, status = ?, project_id = ?, progress = ?, summary = ?, body = ?, due_date = ?,
+          due_end_date = ?, sort_order = ?, completed_at = ?, completed_day = ?, updated_at = ?
+        WHERE id = ? AND user_id = ?`,
+      next.title, next.status, next.projectId, next.progress, next.summary, next.body, next.dueDate, next.dueEndDate,
+      next.sortOrder, next.completedAt, next.completedDay, at, id, userId)
+
+      if (statusChanged) logActivity(userId, id, 'status', current.status, next.status, at)
+      if (next.title !== current.title) logActivity(userId, id, 'title', current.title, next.title, at)
+      if (next.projectId !== strOrNull(current.project_id)) {
+        const name = (pid: string | null) => pid ? (getProject(userId, pid)?.name ?? null) : null
+        logActivity(userId, id, 'project', name(strOrNull(current.project_id)), name(next.projectId), at)
+      }
+      const currentProgress = current.progress == null ? null : Number(current.progress)
+      if (next.progress !== currentProgress) logActivity(userId, id, 'progress', currentProgress, next.progress, at)
+      if (next.summary !== current.summary) logActivity(userId, id, 'summary', current.summary, next.summary, at)
+      if (next.body !== current.body) logActivity(userId, id, 'body', null, null, at)
+      if (next.dueDate !== strOrNull(current.due_date)) logActivity(userId, id, 'due', current.due_date, next.dueDate, at)
+    })
+
+    return getTask(userId, id)
+  }
+
+  function deleteTask(userId: string, id: string): boolean {
+    return Number(run('DELETE FROM tasks WHERE id = ? AND user_id = ?', id, userId).changes) > 0
+  }
+
+  // ---------------------------------------------------------------- worklogs
+
+  function touchTask(taskId: string, at: string) {
+    run('UPDATE tasks SET updated_at = ? WHERE id = ?', at, taskId)
+  }
+
+  function addWorklog(userId: string, taskId: string, input: { date?: string, content: string }): Worklog | null {
+    const task = get('SELECT id FROM tasks WHERE id = ? AND user_id = ?', taskId, userId)
+    if (!task) return null
+    const id = randomUUID()
+    const at = nowIso()
+    run('INSERT INTO worklogs (id, task_id, user_id, date, content, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      id, taskId, userId, input.date ?? today(), input.content.trim(), at, at)
+    touchTask(taskId, at)
+    return toWorklog(get('SELECT * FROM worklogs WHERE id = ?', id)!)
+  }
+
+  function updateWorklog(userId: string, id: string, patch: { date?: string, content?: string }): Worklog | null {
+    const current = get('SELECT * FROM worklogs WHERE id = ? AND user_id = ?', id, userId)
+    if (!current) return null
+    const at = nowIso()
+    run('UPDATE worklogs SET date = ?, content = ?, updated_at = ? WHERE id = ?',
+      patch.date ?? str(current.date), patch.content?.trim() ?? str(current.content), at, id)
+    touchTask(str(current.task_id), at)
+    return toWorklog(get('SELECT * FROM worklogs WHERE id = ?', id)!)
+  }
+
+  function deleteWorklog(userId: string, id: string): boolean {
+    return Number(run('DELETE FROM worklogs WHERE id = ? AND user_id = ?', id, userId).changes) > 0
+  }
+
+  // ---------------------------------------------------------------- reports
+
+  function buildReport(userId: string, start: string, end: string) {
+    const worklogs = all('SELECT * FROM worklogs WHERE user_id = ? AND date BETWEEN ? AND ? ORDER BY date, created_at', userId, start, end).map(toWorklog)
+    const activities = all('SELECT * FROM activities WHERE user_id = ? AND day BETWEEN ? AND ? ORDER BY created_at', userId, start, end).map(toActivity)
+
+    const taskIds = new Set<string>([...worklogs.map(w => w.taskId), ...activities.map(a => a.taskId)])
+    const tasks = new Map<string, ReportTask>()
+    for (const taskId of taskIds) {
+      const row = get(`SELECT ${TASK_COLUMNS} FROM tasks t WHERE t.id = ?`, taskId)
+      if (row) tasks.set(taskId, { task: toTask(row), worklogs: [], activities: [] })
+    }
+    for (const worklog of worklogs) tasks.get(worklog.taskId)?.worklogs.push(worklog)
+    for (const activity of activities) tasks.get(activity.taskId)?.activities.push(activity)
+
+    const projects = listProjects(userId)
+    const byProject = new Map<string | null, ReportProjectGroup>()
+    for (const item of tasks.values()) {
+      const key = item.task.projectId
+      if (!byProject.has(key)) {
+        byProject.set(key, { project: projects.find(p => p.id === key) ?? null, tasks: [] })
+      }
+      byProject.get(key)!.tasks.push(item)
+    }
+
+    const statusRank = (status: TaskStatus) => ['done', 'review', 'testing', 'doing', 'todo'].indexOf(status)
+    const groups = [...byProject.values()]
+      .sort((a, b) => (a.project?.sortOrder ?? Number.MAX_SAFE_INTEGER) - (b.project?.sortOrder ?? Number.MAX_SAFE_INTEGER))
+    for (const group of groups) {
+      group.tasks.sort((a, b) => statusRank(a.task.status) - statusRank(b.task.status) || a.task.title.localeCompare(b.task.title, 'ko'))
+    }
+
+    const stats = {
+      worked: tasks.size,
+      completed: new Set(activities.filter(a => a.kind === 'status' && a.toValue === 'done').map(a => a.taskId)).size,
+      created: activities.filter(a => a.kind === 'created').length,
+      worklogs: worklogs.length
+    }
+
+    return { groups, stats }
+  }
+
+  function dailyReport(userId: string, date: string): DailyReport {
+    return { date, ...buildReport(userId, date, date) }
+  }
+
+  function weeklyReport(userId: string, anchor: string): WeeklyReport {
+    const { start, end, days } = reportWeek(anchor)
+    return { start, end, days, ...buildReport(userId, start, end) }
+  }
+
+  /** Days in [start, end] that have any worklog or activity — for calendar dots. */
+  function activeDays(userId: string, start: string, end: string): string[] {
+    return all(`
+      SELECT date AS d FROM worklogs WHERE user_id = ? AND date BETWEEN ? AND ?
+      UNION SELECT day AS d FROM activities WHERE user_id = ? AND day BETWEEN ? AND ?
+      ORDER BY d
+    `, userId, start, end, userId, start, end).map(row => str(row.d))
+  }
+
+  function stats(userId: string) {
+    const counts = Object.fromEntries(
+      all('SELECT status, COUNT(*) AS n FROM tasks WHERE user_id = ? GROUP BY status', userId).map(row => [str(row.status), Number(row.n)])
+    ) as Partial<Record<TaskStatus, number>>
+    const day = today()
+    const overdue = Number(get(`SELECT COUNT(*) AS n FROM tasks WHERE user_id = ? AND status != 'done' AND due_date IS NOT NULL AND COALESCE(due_end_date, due_date) < ?`, userId, day)?.n ?? 0)
+    const dueSoon = Number(get(`SELECT COUNT(*) AS n FROM tasks WHERE user_id = ? AND status != 'done' AND due_date IS NOT NULL AND COALESCE(due_end_date, due_date) BETWEEN ? AND ?`, userId, day, addDays(day, 3))?.n ?? 0)
+    return { counts, overdue, dueSoon, today: day }
+  }
+
+  // ---------------------------------------------------------------- import / export
+
+  function importTask(userId: string, input: ImportTaskInput): 'created' | 'updated' {
+    const projectId = input.projectName ? createProject(userId, { name: input.projectName }).id : null
+    const existing = get('SELECT id FROM tasks WHERE user_id = ? AND notion_url = ?', userId, input.notionUrl)
+    const completedAt = input.status === 'done' ? input.updatedAt : null
+    const completedDay = completedAt ? toDay(completedAt) : null
+
+    return transaction(() => {
+      if (existing) {
+        const id = str(existing.id)
+        run(`UPDATE tasks SET project_id = ?, title = ?, status = ?, progress = ?, summary = ?,
+            body = CASE WHEN ? != '' THEN ? ELSE body END, due_date = ?, due_end_date = ?, created_at = ?, updated_at = ?,
+            completed_at = ?, completed_day = ? WHERE id = ?`,
+        projectId, input.title, input.status, input.progress, input.summary, input.body, input.body,
+        input.dueDate, input.dueEndDate, input.createdAt, input.updatedAt, completedAt, completedDay, id)
+        return 'updated' as const
+      }
+
+      const id = randomUUID()
+      const sortOrder = Date.parse(input.createdAt) / -1000
+      run(`INSERT INTO tasks (id, user_id, project_id, title, status, progress, summary, body, due_date, due_end_date,
+          sort_order, created_at, updated_at, completed_at, completed_day, notion_url)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      id, userId, projectId, input.title, input.status, input.progress, input.summary, input.body,
+      input.dueDate, input.dueEndDate, sortOrder, input.createdAt, input.updatedAt, completedAt, completedDay, input.notionUrl)
+
+      logActivity(userId, id, 'created', null, 'todo', input.createdAt)
+      if (input.status === 'done') {
+        logActivity(userId, id, 'status', null, 'done', input.updatedAt)
+      } else if (toDay(input.updatedAt) !== toDay(input.createdAt)) {
+        logActivity(userId, id, input.summary ? 'summary' : 'body', null, input.summary || null, input.updatedAt)
+      }
+      return 'created' as const
+    })
+  }
+
+  function exportAll(userId: string) {
+    return {
+      exportedAt: nowIso(),
+      projects: listProjects(userId),
+      tasks: all('SELECT * FROM tasks WHERE user_id = ? ORDER BY created_at', userId).map(row => toTask(row, true)),
+      worklogs: all('SELECT * FROM worklogs WHERE user_id = ? ORDER BY date, created_at', userId).map(toWorklog),
+      activities: all('SELECT * FROM activities WHERE user_id = ? ORDER BY created_at', userId).map(toActivity)
+    }
+  }
+
+  return {
+    timezone,
+    today,
+    upsertUser,
+    getUser,
+    createToken,
+    listTokens,
+    deleteToken,
+    verifyToken,
+    listProjects,
+    getProject,
+    findProjectByName,
+    createProject,
+    updateProject,
+    deleteProject,
+    listTasks,
+    getTask,
+    createTask,
+    updateTask,
+    deleteTask,
+    addWorklog,
+    updateWorklog,
+    deleteWorklog,
+    dailyReport,
+    weeklyReport,
+    activeDays,
+    stats,
+    importTask,
+    exportAll
+  }
+}
+
+export type Repository = ReturnType<typeof createRepository>

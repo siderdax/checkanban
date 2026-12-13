@@ -1,0 +1,14 @@
+{
+  "node_version": "24",
+  "dependencies": ["."],
+  "graphs": {
+    "kanban_agent": "./agent/graph.ts:agent"
+  },
+  "env": {
+    "OPENAI_API_KEY": "mock",
+    "OPENAI_BASE_URL": "http://127.0.0.1:4110/v1",
+    "OPENAI_MODEL": "mock",
+    "DATABASE_PATH": "./.data/e2e.db",
+    "APP_TIMEZONE": "Asia/Seoul"
+  }
+}

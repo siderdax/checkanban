@@ -1,0 +1,129 @@
+<script setup lang="ts">
+import { addDays, isDayKey, reportWeek, shortDay } from '#shared/dates'
+import type { WeeklyReport } from '#shared/types'
+
+useHead({ title: '주간 · Checkanban' })
+
+const route = useRoute()
+const router = useRouter()
+const today = useToday()
+const toast = useToast()
+
+const anchor = computed({
+  get: () => isDayKey(route.query.date) ? String(route.query.date) : today.value,
+  set: (value: string) => { router.replace({ query: reportWeek(value).start === reportWeek(today.value).start ? {} : { date: value } }) }
+})
+const view = useLocalStorage<'project' | 'day'>('weekly-view', 'project')
+const isCurrent = computed(() => reportWeek(anchor.value).start === reportWeek(today.value).start)
+
+const { data: report, status } = useFetch<WeeklyReport>('/api/reports/weekly', {
+  key: 'weekly',
+  query: { date: anchor },
+  watch: [anchor]
+})
+
+const rangeLabel = computed(() => {
+  const { start, end } = reportWeek(anchor.value)
+  return `${shortDay(start)} – ${shortDay(end)}`
+})
+
+const days = computed(() => report.value ? visibleWeekDays(report.value.days, report.value.groups) : [])
+
+function dayGroups(day: string) {
+  return (report.value?.groups ?? [])
+    .map(group => ({
+      ...group,
+      tasks: group.tasks.filter(t => t.worklogs.some(w => w.date === day) || t.activities.some(a => a.day === day))
+    }))
+    .filter(group => group.tasks.length)
+}
+
+async function copy() {
+  if (!report.value) return
+  await navigator.clipboard.writeText(reportMarkdown(`주간 업무 (${rangeLabel.value})`, report.value.groups, { withDay: true }))
+  toast.add({ title: '마크다운 복사됨', icon: 'i-lucide-clipboard-check', color: 'neutral' })
+}
+
+const tabs = [
+  { label: '프로젝트별', value: 'project', icon: 'i-lucide-folder-kanban' },
+  { label: '일자별', value: 'day', icon: 'i-lucide-calendar-days' }
+]
+
+defineShortcuts({
+  arrowleft: () => { anchor.value = addDays(anchor.value, -7) },
+  arrowright: () => { anchor.value = addDays(anchor.value, 7) },
+  t: () => { anchor.value = today.value }
+})
+</script>
+
+<template>
+  <UDashboardPanel id="weekly">
+    <template #header>
+      <UDashboardNavbar title="주간">
+        <template #leading>
+          <UDashboardSidebarCollapse />
+        </template>
+        <template #right>
+          <UTabs v-model="view" :items="tabs" :content="false" size="xs" />
+          <UTooltip text="마크다운 복사">
+            <UButton icon="i-lucide-clipboard-copy" color="neutral" variant="ghost" square aria-label="마크다운 복사" @click="copy" />
+          </UTooltip>
+        </template>
+      </UDashboardNavbar>
+      <UDashboardToolbar>
+        <template #left>
+          <UButton icon="i-lucide-chevron-left" color="neutral" variant="ghost" size="sm" square aria-label="지난주" @click="anchor = addDays(anchor, -7)" />
+          <DayPicker v-model="anchor" :label="rangeLabel" />
+          <UButton icon="i-lucide-chevron-right" color="neutral" variant="ghost" size="sm" square aria-label="다음 주" @click="anchor = addDays(anchor, 7)" />
+          <UButton v-if="!isCurrent" label="이번 주" color="neutral" variant="subtle" size="xs" @click="anchor = today" />
+        </template>
+        <template #right>
+          <ReportStats v-if="report" :stats="report.stats" class="hidden sm:flex" />
+        </template>
+      </UDashboardToolbar>
+    </template>
+
+    <template #body>
+      <div v-if="status === 'pending' && !report" class="mx-auto w-full max-w-3xl space-y-2">
+        <USkeleton v-for="i in 4" :key="i" class="h-12 w-full" />
+      </div>
+
+      <UEmpty v-else-if="report && !report.groups.length" icon="i-lucide-calendar-x" title="기록 없음" variant="naked" />
+
+      <div v-else-if="view === 'project'" class="mx-auto w-full max-w-3xl space-y-6" data-testid="weekly-project">
+        <section v-for="group in report?.groups ?? []" :key="group.project?.id ?? 'none'">
+          <h3 class="mb-1 flex items-center gap-2">
+            <ProjectBadge v-if="group.project" :project="group.project" />
+            <span v-else class="text-xs font-bold text-muted">프로젝트 없음</span>
+            <span class="text-xs text-dimmed">{{ group.tasks.length }}</span>
+          </h3>
+          <ul class="divide-y divide-default">
+            <ReportTaskItem v-for="item in group.tasks" :key="item.task.id" :item="item" show-day />
+          </ul>
+        </section>
+      </div>
+
+      <div v-else class="overflow-x-auto" data-testid="weekly-day">
+        <div class="grid min-w-max gap-3" :style="{ gridTemplateColumns: `repeat(${days.length}, minmax(16rem, 1fr))` }">
+          <section v-for="day in days" :key="day" class="rounded-lg bg-elevated/40 p-3">
+            <NuxtLink
+              :to="`/daily?date=${day}`"
+              class="mb-2 block text-sm font-extrabold hover:text-primary"
+              :class="day === today ? 'text-primary' : ''"
+            >
+              {{ shortDay(day) }}
+            </NuxtLink>
+            <p v-if="!dayGroups(day).length" class="text-xs text-dimmed">—</p>
+            <div v-for="group in dayGroups(day)" :key="group.project?.id ?? 'none'" class="mb-3">
+              <ProjectBadge v-if="group.project" :project="group.project" size="xs" />
+              <span v-else class="text-[11px] font-bold text-muted">프로젝트 없음</span>
+              <ul class="divide-y divide-default">
+                <ReportTaskItem v-for="item in group.tasks" :key="item.task.id" :item="item" :day="day" />
+              </ul>
+            </div>
+          </section>
+        </div>
+      </div>
+    </template>
+  </UDashboardPanel>
+</template>

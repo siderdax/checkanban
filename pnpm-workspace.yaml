@@ -1,0 +1,14 @@
+allowBuilds:
+  esbuild: true
+  vue-demi: true
+minimumReleaseAgeExclude:
+  - '@langchain/core@1.5.4'
+  - '@langchain/langgraph-api@1.10.0'
+  - '@langchain/langgraph-cli@1.10.0'
+  - '@langchain/langgraph-sdk@1.17.1'
+  - '@langchain/langgraph-ui@1.10.0'
+  - '@langchain/langgraph@1.7.8'
+  - '@langchain/vue@1.2.16'
+  - '@nuxt/ui@4.13.2'
+  - deepagents@1.17.3
+  - nuxt-auth-utils@0.6.4
