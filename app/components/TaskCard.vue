@@ -19,7 +19,7 @@ const { openTask } = useTaskActions()
       <p class="line-clamp-3 min-w-0 flex-1 text-[15px] font-bold leading-snug" :class="task.title ? 'text-highlighted' : 'text-dimmed'">
         {{ task.title || '제목 없음' }}
       </p>
-      <UIcon v-if="task.hasBody" name="i-lucide-file-text" class="mt-0.5 size-3 shrink-0 text-dimmed" />
+      <UIcon v-if="task.hasBody" name="i-lucide-file-text" class="mt-0.5 size-3 shrink-0 text-dimmed" title="문서 있음" aria-label="문서 있음" />
     </div>
     <p v-if="task.summary && task.status !== 'done'" class="mt-1 line-clamp-2 text-[12.5px] leading-snug text-muted">
       {{ task.summary }}

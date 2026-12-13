@@ -112,13 +112,21 @@ function lockCellHeights(lock: boolean) {
   }
 }
 
+// Fallback-mode drag is a mouse drag, which the browser also treats as a text selection.
+function suppressSelection(on: boolean) {
+  document.body.classList.toggle('select-none', on)
+  window.getSelection()?.removeAllRanges()
+}
+
 function onDragStart() {
   dragging.value = true
+  suppressSelection(true)
   lockCellHeights(true)
 }
 
 async function onDragEnd(event: DraggableEvent) {
   lockCellHeights(false)
+  suppressSelection(false)
   const id = (event.item as HTMLElement).querySelector<HTMLElement>('[data-id]')?.dataset.id
     ?? (event.item as HTMLElement).dataset.id
   const target = (event.to as HTMLElement).dataset
@@ -243,7 +251,7 @@ function addIn(laneKey: string, s: TaskStatus) {
                   ghost-class="card-ghost"
                   chosen-class="card-chosen"
                   :empty-insert-threshold="24"
-                  class="flex min-h-15 flex-1 flex-col gap-1.5 p-1.5"
+                  class="flex min-h-15 flex-1 select-none flex-col gap-1.5 p-1.5"
                   :data-testid="`cell-${s}`"
                   @start="onDragStart"
                   @end="onDragEnd"

@@ -69,6 +69,7 @@ test('drag a card onto the bottom of another column', async ({ page }) => {
   await page.mouse.up()
 
   await expect(page.getByTestId('cell-review').getByTestId('task-card').filter({ hasText: title })).toBeVisible()
+  expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe('')
   await page.reload()
   await expect(page.getByTestId('cell-review').getByTestId('task-card').filter({ hasText: title })).toBeVisible()
 })
