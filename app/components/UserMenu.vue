@@ -29,7 +29,7 @@ const items = computed<DropdownMenuItem[][]>(() => [[{
   children: (Object.keys(PRIMARY_COLORS) as PrimaryColor[]).map(color => ({
     label: color,
     slot: 'swatch' as const,
-    color,
+    swatch: PRIMARY_COLORS[color],
     type: 'checkbox' as const,
     checked: primary.value === color,
     onSelect(event: Event) {
@@ -74,7 +74,7 @@ const items = computed<DropdownMenuItem[][]>(() => [[{
       <span class="block size-2.5 shrink-0 rounded-full" :class="PRIMARY_COLORS[primary]" />
     </template>
     <template #swatch-leading="{ item }">
-      <span class="ms-0.5 block size-2.5 shrink-0 self-center rounded-full" :class="PRIMARY_COLORS[(item as { color: PrimaryColor }).color]" />
+      <span class="ms-0.5 block size-2.5 shrink-0 self-center rounded-full" :class="(item as { swatch: string }).swatch" />
     </template>
   </UDropdownMenu>
 </template>
