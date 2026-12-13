@@ -11,8 +11,11 @@
 @theme {
   --font-sans: "Nanum Gothic", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
 
-  /* One step larger than Tailwind defaults (xs→sm, sm→base, …) */
+/* Content areas (panel bodies, task peek) read one type step larger than the app chrome
+   (sidebar, navbars, toolbars): xs→sm, sm→base, …  Tailwind utilities read these variables. */
+.content-scale {
   --text-xs: 0.875rem;
   --text-xs--line-height: calc(1.25 / 0.875);
   --text-sm: 1rem;

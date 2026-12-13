@@ -3,23 +3,38 @@ import type { DropdownMenuItem } from '@nuxt/ui'
 
 defineProps<{ collapsed?: boolean }>()
 
-const colorMode = useColorMode()
+const { primary, mode } = useTheme()
 const { user, clear } = useUserSession()
 
 const items = computed<DropdownMenuItem[][]>(() => [[{
   type: 'label',
   label: user.value?.name ?? ''
 }], [{
-  label: '테마',
+  label: '모드',
   icon: 'i-lucide-sun-moon',
-  children: (['light', 'dark', 'system'] as const).map(mode => ({
-    label: mode === 'light' ? '라이트' : mode === 'dark' ? '다크' : '시스템',
-    icon: mode === 'light' ? 'i-lucide-sun' : mode === 'dark' ? 'i-lucide-moon' : 'i-lucide-monitor',
+  children: COLOR_MODES.map(item => ({
+    label: item.label,
+    icon: item.icon,
     type: 'checkbox' as const,
-    checked: colorMode.preference === mode,
+    checked: mode.value === item.value,
     onSelect(event: Event) {
       event.preventDefault()
-      colorMode.preference = mode
+      mode.value = item.value
+    }
+  }))
+}, {
+  label: '강조색',
+  icon: 'i-lucide-palette',
+  slot: 'accent' as const,
+  children: (Object.keys(PRIMARY_COLORS) as PrimaryColor[]).map(color => ({
+    label: color,
+    slot: 'swatch' as const,
+    color,
+    type: 'checkbox' as const,
+    checked: primary.value === color,
+    onSelect(event: Event) {
+      event.preventDefault()
+      primary.value = color
     }
   }))
 }, {
@@ -54,5 +69,12 @@ const items = computed<DropdownMenuItem[][]>(() => [[{
       :ui="{ trailingIcon: 'text-dimmed' }"
       data-testid="user-menu"
     />
+
+    <template #accent-trailing>
+      <span class="block size-2.5 shrink-0 rounded-full" :class="PRIMARY_COLORS[primary]" />
+    </template>
+    <template #swatch-leading="{ item }">
+      <span class="ms-0.5 block size-2.5 shrink-0 self-center rounded-full" :class="PRIMARY_COLORS[(item as { color: PrimaryColor }).color]" />
+    </template>
   </UDropdownMenu>
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const { primary, mode } = useTheme()
 import type { ApiToken } from '#shared/types'
 
 useHead({ title: '설정 · Checkanban' })
@@ -48,6 +49,50 @@ const mcpConfig = computed(() => JSON.stringify({
 
     <template #body>
       <div class="mx-auto w-full max-w-2xl space-y-8">
+        <section class="space-y-3">
+          <h2 class="text-sm font-extrabold">화면</h2>
+          <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <!-- The mode preference lives in localStorage, unknown to the server render -->
+            <ClientOnly>
+              <UFieldGroup>
+              <UButton
+                v-for="item in COLOR_MODES"
+                :key="item.value"
+                :icon="item.icon"
+                :label="item.label"
+                color="neutral"
+                :variant="mode === item.value ? 'solid' : 'outline'"
+                size="sm"
+                :data-testid="`mode-${item.value}`"
+                @click="mode = item.value"
+              />
+              </UFieldGroup>
+              <template #fallback>
+                <USkeleton class="h-8 w-56" />
+              </template>
+            </ClientOnly>
+            <div class="flex flex-wrap gap-1.5" role="radiogroup" aria-label="강조색">
+              <button
+                v-for="(swatch, color) in PRIMARY_COLORS"
+                :key="color"
+                type="button"
+                role="radio"
+                :aria-checked="primary === color"
+                :aria-label="color"
+                :title="color"
+                class="flex size-6 items-center justify-center rounded-full ring-offset-2 ring-offset-(--ui-bg) transition"
+                :class="[swatch, primary === color ? 'ring-2 ring-(--ui-border-inverted)' : 'hover:scale-110']"
+                :data-testid="`accent-${color}`"
+                @click="primary = color"
+              >
+                <UIcon v-if="primary === color" name="i-lucide-check" class="size-3.5 text-white" />
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <USeparator />
+
         <section class="space-y-3">
           <h2 class="text-sm font-extrabold">API 토큰 · MCP</h2>
           <form class="flex gap-2" @submit.prevent="createToken">
