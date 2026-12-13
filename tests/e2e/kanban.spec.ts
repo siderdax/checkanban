@@ -49,9 +49,11 @@ test('create a task, edit it in the peek, log work, see it in daily and weekly',
   await expect(page.getByTestId('tasks-table')).toContainText('요약 내용')
 })
 
-test('drag a card to another column', async ({ page }) => {
+test('drag a card onto the bottom of another column', async ({ page }) => {
   await login(page)
   const title = `드래그 ${Date.now()}`
+  // Two cards make the source column the tallest in the lane, so lifting one would shrink the row.
+  await createTask(page, `채움 ${Date.now()}`)
   await createTask(page, title)
 
   const card = page.getByTestId('cell-todo').getByTestId('task-card').filter({ hasText: title })
@@ -62,7 +64,8 @@ test('drag a card to another column', async ({ page }) => {
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
   await page.mouse.down()
   await page.mouse.move(from.x + from.width / 2 + 12, from.y + from.height / 2 + 6, { steps: 4 })
-  await page.mouse.move(to.x + to.width / 2, to.y + 16, { steps: 25 })
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height - 8, { steps: 25 })
+  await page.waitForTimeout(200)
   await page.mouse.up()
 
   await expect(page.getByTestId('cell-review').getByTestId('task-card').filter({ hasText: title })).toBeVisible()

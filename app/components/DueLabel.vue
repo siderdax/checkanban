@@ -7,7 +7,7 @@ const info = computed(() => dueInfo(props.due, today.value, props.done))
 <template>
   <span
     v-if="info"
-    class="inline-flex items-center gap-1 text-[11px] font-bold tabular-nums"
+    class="inline-flex items-center gap-1 text-[12.5px] font-bold tabular-nums"
     :class="{
       'text-error': info.tone === 'overdue',
       'text-warning': info.tone === 'soon',

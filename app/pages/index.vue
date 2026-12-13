@@ -103,7 +103,22 @@ function toggleLane(key: string) {
     : [...collapsedLanes.value, key]
 }
 
+// Lock every cell at its current height while dragging: otherwise lifting a card shrinks its row
+// and the cursor ends up over the next project lane.
+function lockCellHeights(lock: boolean) {
+  for (const el of document.querySelectorAll<HTMLElement>('[data-cell]')) {
+    const box = el.parentElement!
+    box.style.minHeight = lock ? `${box.getBoundingClientRect().height}px` : ''
+  }
+}
+
+function onDragStart() {
+  dragging.value = true
+  lockCellHeights(true)
+}
+
 async function onDragEnd(event: DraggableEvent) {
+  lockCellHeights(false)
   const id = (event.item as HTMLElement).querySelector<HTMLElement>('[data-id]')?.dataset.id
     ?? (event.item as HTMLElement).dataset.id
   const target = (event.to as HTMLElement).dataset
@@ -213,7 +228,7 @@ function addIn(laneKey: string, s: TaskStatus) {
               <div
                 v-for="s in TASK_STATUSES"
                 :key="`${lane.key}|${s}`"
-                class="rounded-lg p-1.5"
+                class="flex flex-col rounded-lg"
                 :class="STATUS_CLASSES[s].column"
               >
                 <VueDraggable
@@ -227,9 +242,10 @@ function addIn(laneKey: string, s: TaskStatus) {
                   :fallback-tolerance="4"
                   ghost-class="card-ghost"
                   chosen-class="card-chosen"
-                  class="flex min-h-12 flex-col gap-1.5"
+                  :empty-insert-threshold="24"
+                  class="flex min-h-15 flex-1 flex-col gap-1.5 p-1.5"
                   :data-testid="`cell-${s}`"
-                  @start="dragging = true"
+                  @start="onDragStart"
                   @end="onDragEnd"
                 >
                   <div v-for="task in cells[`${lane.key}|${s}`]" :key="task.id" :data-id="task.id">

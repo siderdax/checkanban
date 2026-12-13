@@ -8,6 +8,6 @@ const width = computed(() => `${Math.max(0, Math.min(100, props.value ?? 0))}%`)
     <div class="h-1 flex-1 overflow-hidden rounded-full bg-accented">
       <div class="h-full rounded-full" :class="done || value >= 100 ? 'bg-green-500' : 'bg-primary'" :style="{ width }" />
     </div>
-    <span class="w-8 text-right font-mono text-[10px] text-muted tabular-nums">{{ value }}%</span>
+    <span class="w-8 text-right font-mono text-[12px] text-muted tabular-nums">{{ value }}%</span>
   </div>
 </template>
