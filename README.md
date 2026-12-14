@@ -24,7 +24,10 @@ pnpm dev                      # http://localhost:3310
 pnpm agent:dev                # 에이전트 서버 :2125 (채팅용)
 ```
 
-로그인은 현재 **목업**(버튼 하나, 계정 1개). `AUTH_MOCK=0`으로 끄고 nuxt-auth-utils OAuth를 붙이면 된다.
+로그인은 **GitHub / Google** (nuxt-auth-utils). `.env.example`의 `NUXT_OAUTH_*`를 채우면 해당 버튼이 나타나고, 콜백은 `https://<도메인>/auth/github`, `/auth/google`.
+- 처음 로그인한 사람이 주인이 되어 목업 계정의 데이터를 그대로 이어받는다. 이후엔 `AUTH_ALLOWED_EMAILS`에 있는 이메일만 가입 가능(`AUTH_OPEN=1`이면 누구나). 같은 이메일의 다른 제공자는 같은 계정으로 본다.
+- 목업 로그인(버튼 한 번)은 개발에서만 기본 on, 운영에서는 `AUTH_MOCK=1`을 줘야 켜진다.
+- 언어는 설정 > 화면에서 자동 / English / 한국어.
 
 ## 데이터 모델
 

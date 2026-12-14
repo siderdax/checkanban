@@ -290,6 +290,38 @@ export function createRepository(db: DatabaseSync, options: RepositoryOptions = 
     return toUser(get('SELECT * FROM users WHERE id = ?', id)!)
   }
 
+  /**
+   * Sign-in for a real provider. Who gets in:
+   * - an identity seen before, or one whose email belongs to an existing account (the same person on the other provider)
+   * - the very first person, who also takes over the mock account's data so nothing is lost
+   * - anyone on the allowed list, or anyone at all in `open` mode
+   * Everybody else is refused (`null`).
+   */
+  function signIn(
+    input: { provider: string, providerId: string, name: string, email?: string | null, avatar?: string | null },
+    policy: { allowedEmails?: string[], open?: boolean } = {}
+  ): AuthUser | null {
+    const email = input.email?.trim().toLowerCase() || null
+    const known = get('SELECT * FROM users WHERE provider = ? AND provider_id = ?', input.provider, input.providerId)
+      ?? (email ? get('SELECT * FROM users WHERE provider != \'mock\' AND lower(email) = ?', email) : undefined)
+    if (known) {
+      run('UPDATE users SET name = ?, avatar = COALESCE(?, avatar) WHERE id = ?', input.name, input.avatar ?? null, str(known.id))
+      return toUser(get('SELECT * FROM users WHERE id = ?', str(known.id))!)
+    }
+
+    const realUsers = Number(get('SELECT COUNT(*) AS n FROM users WHERE provider != \'mock\'')?.n ?? 0)
+    const allowed = policy.open || realUsers === 0 || Boolean(email && policy.allowedEmails?.some(item => item.trim().toLowerCase() === email))
+    if (!allowed) return null
+
+    const mock = realUsers === 0 ? get('SELECT id FROM users WHERE provider = \'mock\' ORDER BY created_at LIMIT 1') : undefined
+    if (mock) {
+      run('UPDATE users SET provider = ?, provider_id = ?, name = ?, email = ?, avatar = ? WHERE id = ?',
+        input.provider, input.providerId, input.name, email, input.avatar ?? null, str(mock.id))
+      return toUser(get('SELECT * FROM users WHERE id = ?', str(mock.id))!)
+    }
+    return upsertUser({ ...input, email })
+  }
+
   function getUser(id: string): AuthUser | null {
     const row = get('SELECT * FROM users WHERE id = ?', id)
     return row ? toUser(row) : null
@@ -765,6 +797,7 @@ export function createRepository(db: DatabaseSync, options: RepositoryOptions = 
     timezone,
     today,
     upsertUser,
+    signIn,
     getUser,
     createToken,
     listTokens,

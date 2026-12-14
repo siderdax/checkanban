@@ -56,7 +56,8 @@
     "noTasks": "작업이 없습니다",
     "noRecords": "기록 없음",
     "projectLabel": "프로젝트",
-    "emptyValue": "비어 있음"
+    "emptyValue": "비어 있음",
+    "languageAuto": "자동"
   },
   "time": {
     "justNow": "방금",
@@ -168,7 +169,16 @@
   "login": {
     "title": "로그인",
     "mock": "목업 계정",
-    "failed": "로그인 실패"
+    "failed": "로그인 실패",
+    "tagline": "개인 업무 칸반",
+    "github": "GitHub로 계속",
+    "google": "Google로 계속",
+    "dev": "개발용",
+    "denied": "이 계정은 사용할 수 없습니다",
+    "deniedHint": "허용된 계정으로 로그인하세요.",
+    "retry": "다시 시도하세요.",
+    "setupTitle": "소셜 로그인 설정 필요",
+    "setupHint": "NUXT_OAUTH_GITHUB_* 또는 NUXT_OAUTH_GOOGLE_* 를 설정하세요."
   },
   "user": {
     "logout": "로그아웃"

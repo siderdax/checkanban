@@ -210,3 +210,38 @@ describe('project colours', () => {
     expect(repo.updateProject(userId, project.id, { color: 'indigo', name: 'Picked' })).toMatchObject({ color: 'indigo', name: 'Picked' })
   })
 })
+
+describe('signIn', () => {
+  const github = { provider: 'github', providerId: '1', name: 'Owner', email: 'Owner@Example.com' }
+  // The suite's own user would count as the owner, so these start from an empty database
+  let repo: Repository
+  beforeEach(() => {
+    const db = new DatabaseSync(':memory:')
+    migrate(db)
+    repo = createRepository(db, { timezone: 'Asia/Seoul' })
+  })
+
+  it('lets the first person take over the mock account with its data', () => {
+    const mock = repo.upsertUser({ provider: 'mock', providerId: 'local', name: '나' })
+    const task = repo.createTask(mock.id, { title: 'mine', projectId: null })
+
+    const owner = repo.signIn(github)!
+    expect(owner.id).toBe(mock.id)
+    expect(owner.provider).toBe('github')
+    expect(repo.getTask(owner.id, task.id)?.title).toBe('mine')
+  })
+
+  it('refuses strangers once there is an owner, but not the owner or the allowed', () => {
+    repo.signIn(github)
+    expect(repo.signIn({ provider: 'google', providerId: 'x', name: 'Stranger', email: 'x@example.com' })).toBeNull()
+    expect(repo.signIn({ provider: 'github', providerId: '1', name: 'Owner' })).not.toBeNull()
+    const friend = { provider: 'google', providerId: 'f', name: 'Friend', email: 'Friend@example.com' }
+    expect(repo.signIn(friend, { allowedEmails: ['friend@example.com'] })).not.toBeNull()
+    expect(repo.signIn({ provider: 'google', providerId: 'y', name: 'Y', email: 'y@example.com' }, { open: true })).not.toBeNull()
+  })
+
+  it('treats the same email on another provider as the same account', () => {
+    const owner = repo.signIn(github)!
+    expect(repo.signIn({ provider: 'google', providerId: 'g1', name: 'Owner', email: 'owner@example.com' })?.id).toBe(owner.id)
+  })
+})

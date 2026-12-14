@@ -56,7 +56,8 @@
     "noTasks": "No tasks",
     "noRecords": "No records",
     "projectLabel": "Project",
-    "emptyValue": "Empty"
+    "emptyValue": "Empty",
+    "languageAuto": "Auto"
   },
   "time": {
     "justNow": "just now",
@@ -168,7 +169,16 @@
   "login": {
     "title": "Log in",
     "mock": "Mock account",
-    "failed": "Login failed"
+    "failed": "Login failed",
+    "tagline": "Personal work kanban",
+    "github": "Continue with GitHub",
+    "google": "Continue with Google",
+    "dev": "Development",
+    "denied": "This account is not allowed",
+    "deniedHint": "Sign in with an allowed account.",
+    "retry": "Please try again.",
+    "setupTitle": "Social login is not set up",
+    "setupHint": "Set NUXT_OAUTH_GITHUB_* or NUXT_OAUTH_GOOGLE_*."
   },
   "user": {
     "logout": "Log out"

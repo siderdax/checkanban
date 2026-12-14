@@ -114,6 +114,7 @@ test('language switch: English, persisted across reloads', async ({ page }) => {
   await page.goto('/login')
   await expect(page.getByTestId('mock-login')).toHaveText('로그인')
   await page.getByTestId('language-switcher').click()
+  await page.getByRole('menuitem', { name: '자동' }).waitFor()
   await page.getByRole('menuitem', { name: 'English' }).click()
   await expect(page.getByTestId('mock-login')).toHaveText('Log in')
   await page.reload()
@@ -121,4 +122,24 @@ test('language switch: English, persisted across reloads', async ({ page }) => {
   await page.getByTestId('mock-login').click()
   await expect(page.getByRole('link', { name: 'Board' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Calendar' })).toBeVisible()
+})
+
+test('language: auto follows the browser, an explicit choice overrides it', async ({ browser }) => {
+  const context = await browser.newContext({ locale: 'en-US' })
+  const page = await context.newPage()
+  await page.goto('/login')
+  await expect(page.getByTestId('mock-login')).toHaveText('Log in')
+
+  await page.getByTestId('mock-login').click()
+  await page.goto('/settings')
+  await page.getByTestId('language-ko').click()
+  await expect(page.getByRole('link', { name: '보드' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('link', { name: '보드' })).toBeVisible()
+
+  await page.getByTestId('language-auto').click()
+  await expect(page.getByRole('link', { name: 'Board' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('link', { name: 'Board' })).toBeVisible()
+  await context.close()
 })

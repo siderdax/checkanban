@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const { preference } = useLanguage()
 const { primary, mode } = useTheme()
 import type { ApiToken } from '#shared/types'
 
@@ -73,6 +74,18 @@ const mcpConfig = computed(() => JSON.stringify({
                 <USkeleton class="h-8 w-56" />
               </template>
             </ClientOnly>
+            <UFieldGroup>
+              <UButton
+                v-for="item in LANGUAGE_OPTIONS"
+                :key="item.value"
+                :label="item.key ? $t(item.key) : item.label"
+                color="neutral"
+                :variant="preference === item.value ? 'solid' : 'outline'"
+                size="sm"
+                :data-testid="`language-${item.value}`"
+                @click="preference = item.value"
+              />
+            </UFieldGroup>
             <div class="flex flex-wrap gap-1.5" role="radiogroup" :aria-label="$t('settings.accent')">
               <button
                 v-for="(swatch, color) in PRIMARY_COLORS"

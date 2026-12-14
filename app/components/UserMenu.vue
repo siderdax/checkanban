@@ -6,7 +6,7 @@ const { t } = useI18n()
 defineProps<{ collapsed?: boolean }>()
 
 const { primary, mode } = useTheme()
-const { locale, locales, setLocale } = useI18n()
+const { preference } = useLanguage()
 const { user, clear } = useUserSession()
 
 const items = computed<DropdownMenuItem[][]>(() => [[{
@@ -43,13 +43,13 @@ const items = computed<DropdownMenuItem[][]>(() => [[{
 }, {
   label: t('common.language'),
   icon: 'i-lucide-globe',
-  children: locales.value.map(item => ({
-    label: item.name,
+  children: LANGUAGE_OPTIONS.map(item => ({
+    label: item.key ? t(item.key) : item.label,
     type: 'checkbox' as const,
-    checked: locale.value === item.code,
+    checked: preference.value === item.value,
     onSelect(event: Event) {
       event.preventDefault()
-      setLocale(item.code)
+      preference.value = item.value
     }
   }))
 }, {

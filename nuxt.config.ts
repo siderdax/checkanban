@@ -31,8 +31,16 @@ export default defineNuxtConfig({
     },
     databasePath: process.env.DATABASE_PATH || './data/checkanban.db',
     agentUrl: process.env.AGENT_URL || 'http://127.0.0.1:2125',
-    // Mock login until a real provider is wired in. Set AUTH_MOCK=0 to disable.
-    authMock: process.env.AUTH_MOCK !== '0',
+    // The one-click mock login: on in development, off in production unless AUTH_MOCK=1
+    authMock: process.env.AUTH_MOCK ? process.env.AUTH_MOCK !== '0' : process.env.NODE_ENV !== 'production',
+    // Who may sign in beyond the first person: comma-separated emails, or AUTH_OPEN=1 for anyone
+    authAllowedEmails: process.env.AUTH_ALLOWED_EMAILS || '',
+    authOpen: process.env.AUTH_OPEN === '1',
+    // Filled from NUXT_OAUTH_{GITHUB,GOOGLE}_CLIENT_{ID,SECRET}
+    oauth: {
+      github: { clientId: '', clientSecret: '' },
+      google: { clientId: '', clientSecret: '' }
+    },
     public: {
       appName: 'Chickanban',
       timezone: process.env.APP_TIMEZONE || 'Asia/Seoul'

@@ -1,10 +1,11 @@
 <script setup lang="ts">
-const { locale, locales, setLocale } = useI18n()
+const { t } = useI18n()
+const { preference } = useLanguage()
 
-const items = computed(() => locales.value.map(item => ({
-  label: item.name,
-  icon: locale.value === item.code ? 'i-lucide-check' : undefined,
-  onSelect: () => setLocale(item.code)
+const items = computed(() => LANGUAGE_OPTIONS.map(item => ({
+  label: item.key ? t(item.key) : item.label,
+  icon: preference.value === item.value ? 'i-lucide-check' : undefined,
+  onSelect: () => { preference.value = item.value }
 })))
 </script>
 
