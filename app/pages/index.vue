@@ -209,12 +209,12 @@ function addIn(laneKey: string, s: TaskStatus) {
 
     <template #body>
       <div class="h-full overflow-auto">
-        <div class="grid w-full grid-cols-1 gap-x-3 px-4 pb-6 max-sm:gap-y-2 sm:min-w-[74rem] sm:snap-x sm:grid-cols-5 sm:px-6">
-          <!-- column headers (on phones each cell has its own) -->
+        <div class="grid w-full grid-cols-1 gap-x-3 px-4 pb-6 max-wide:gap-y-2 sm:px-6 wide:min-w-[74rem] wide:snap-x wide:grid-cols-5">
+          <!-- column headers (below `wide` each cell has its own) -->
           <div
             v-for="s in TASK_STATUSES"
             :key="s"
-            class="sticky top-0 z-10 hidden items-center gap-2 bg-default/95 py-3 backdrop-blur sm:flex"
+            class="sticky top-0 z-10 hidden items-center gap-2 bg-default/95 py-3 backdrop-blur wide:flex"
           >
             <StatusBadge :status="s" />
             <span class="text-xs font-bold text-muted tabular-nums">{{ columnCounts[s] }}</span>
@@ -250,7 +250,7 @@ function addIn(laneKey: string, s: TaskStatus) {
                 class="flex flex-col rounded-lg"
                 :class="STATUS_CLASSES[s].column"
               >
-                <div class="flex items-center gap-2 px-2 pt-2 sm:hidden">
+                <div class="flex items-center gap-2 px-2 pt-2 wide:hidden">
                   <StatusBadge :status="s" />
                   <span class="text-xs font-bold text-muted tabular-nums">{{ cells[`${lane.key}|${s}`]?.length ?? 0 }}</span>
                   <UButton
@@ -276,7 +276,7 @@ function addIn(laneKey: string, s: TaskStatus) {
                   ghost-class="card-ghost"
                   chosen-class="card-chosen"
                   :empty-insert-threshold="24"
-                  class="flex min-h-10 flex-1 select-none sm:min-h-15 flex-col gap-1.5 p-1.5"
+                  class="flex min-h-10 flex-1 select-none wide:min-h-15 flex-col gap-1.5 p-1.5"
                   :data-testid="`cell-${s}`"
                   @start="onDragStart"
                   @end="onDragEnd"

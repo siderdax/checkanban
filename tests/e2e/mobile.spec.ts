@@ -16,6 +16,9 @@ test('mobile: statuses stack on the board, the list shows three lines per task',
   expect(right.y).toBe(left.y)
   expect(right.x).toBeGreaterThan(left.x + left.width)
 
+  await page.setViewportSize({ width: 799, height: 844 })
+  expect((await page.getByTestId('cell-doing').last().boundingBox())!.x).toBe((await page.getByTestId('cell-todo').last().boundingBox())!.x)
+
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForTimeout(800)
 

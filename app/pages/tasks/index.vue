@@ -59,8 +59,8 @@ function sortHeader(label: string) {
   })
 }
 
-// On phones (below sm) each task is a three-line block in the first column; the other columns are hidden
-const wide = { class: { th: 'max-sm:hidden', td: 'max-sm:hidden' } }
+// Below `wide` (800px) each task is a three-line block in the first column; the other columns are hidden
+const wide = { class: { th: 'max-wide:hidden', td: 'max-wide:hidden' } }
 
 const columns = computed<TableColumn<Task>[]>(() => [
   {
@@ -71,12 +71,12 @@ const columns = computed<TableColumn<Task>[]>(() => [
       const done = task.status === 'done'
       return h('div', { class: 'flex flex-col gap-1.5' }, [
         h('span', { class: ['font-bold wrap-anywhere', task.title ? 'text-highlighted' : 'text-dimmed'] }, task.title || t('common.untitled')),
-        h('div', { class: 'flex flex-wrap items-center gap-2 sm:hidden' }, [
+        h('div', { class: 'flex flex-wrap items-center gap-2 wide:hidden' }, [
           h(StatusBadge, { status: task.status, size: 'xs' }),
           h(ProjectBadge, { project: projectOf(task.projectId), size: 'xs' }),
           h(ProgressBar, { value: task.progress, done, class: 'w-24' })
         ]),
-        h('div', { class: 'flex items-center gap-3 sm:hidden' }, [
+        h('div', { class: 'flex items-center gap-3 wide:hidden' }, [
           h(DueLabel, { due: task.dueEndDate ?? task.dueDate, done }),
           h('span', { class: 'inline-flex items-center gap-1 text-xs text-muted tabular-nums' }, [
             h(UIcon, { name: 'i-lucide-pencil', class: 'size-3' }),
@@ -117,7 +117,7 @@ const columns = computed<TableColumn<Task>[]>(() => [
     accessorKey: 'summary',
     header: t('list.summary'),
     cell: ({ row }) => h('span', { class: 'line-clamp-2 text-xs text-muted' }, row.original.summary),
-    meta: { class: { th: 'max-sm:hidden', td: 'max-w-80 whitespace-normal max-sm:hidden' } }
+    meta: { class: { th: 'max-wide:hidden', td: 'max-w-80 whitespace-normal max-wide:hidden' } }
   },
   {
     accessorKey: 'updatedAt',

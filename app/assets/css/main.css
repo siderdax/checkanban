@@ -11,6 +11,8 @@
 @theme {
   --font-sans: "Nanum Gothic", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* 800px: below it the board stacks its statuses and the list folds its columns */
+  --breakpoint-wide: 50rem;
 }
 
 /* Content areas (panel bodies, task peek) read one type step larger than the app chrome
