@@ -209,12 +209,12 @@ function addIn(laneKey: string, s: TaskStatus) {
 
     <template #body>
       <div class="h-full overflow-auto">
-        <div class="grid w-full min-w-[74rem] snap-x gap-x-3 px-4 pb-6 sm:px-6" style="grid-template-columns: repeat(5, minmax(0, 1fr));">
-          <!-- column headers -->
+        <div class="grid w-full grid-cols-1 gap-x-3 px-4 pb-6 max-lg:gap-y-2 sm:px-6 lg:min-w-[74rem] lg:snap-x lg:grid-cols-5">
+          <!-- column headers (below lg each cell has its own) -->
           <div
             v-for="s in TASK_STATUSES"
             :key="s"
-            class="sticky top-0 z-10 flex items-center gap-2 bg-default/95 py-3 backdrop-blur"
+            class="sticky top-0 z-10 hidden items-center gap-2 bg-default/95 py-3 backdrop-blur lg:flex"
           >
             <StatusBadge :status="s" />
             <span class="text-xs font-bold text-muted tabular-nums">{{ columnCounts[s] }}</span>
@@ -234,7 +234,7 @@ function addIn(laneKey: string, s: TaskStatus) {
             <button
               v-if="groupByProject"
               type="button"
-              class="col-span-5 mt-2 flex items-center gap-2 border-t border-default py-2 text-left"
+              class="col-span-full mt-2 flex items-center gap-2 border-t border-default py-2 text-left"
               @click="toggleLane(lane.key)"
             >
               <UIcon :name="collapsedLanes.includes(lane.key) ? 'i-lucide-chevron-right' : 'i-lucide-chevron-down'" class="size-4 text-muted" />
@@ -250,6 +250,20 @@ function addIn(laneKey: string, s: TaskStatus) {
                 class="flex flex-col rounded-lg"
                 :class="STATUS_CLASSES[s].column"
               >
+                <div class="flex items-center gap-2 px-2 pt-2 lg:hidden">
+                  <StatusBadge :status="s" />
+                  <span class="text-xs font-bold text-muted tabular-nums">{{ cells[`${lane.key}|${s}`]?.length ?? 0 }}</span>
+                  <UButton
+                    icon="i-lucide-plus"
+                    color="neutral"
+                    variant="ghost"
+                    size="xs"
+                    square
+                    class="ms-auto"
+                    :aria-label="$t('board.addTo', { status: statusLabel(s) })"
+                    @click="addIn(lane.key, s)"
+                  />
+                </div>
                 <VueDraggable
                   v-model="cells[`${lane.key}|${s}`]!"
                   group="tasks"
@@ -262,7 +276,7 @@ function addIn(laneKey: string, s: TaskStatus) {
                   ghost-class="card-ghost"
                   chosen-class="card-chosen"
                   :empty-insert-threshold="24"
-                  class="flex min-h-15 flex-1 select-none flex-col gap-1.5 p-1.5"
+                  class="flex min-h-10 flex-1 select-none lg:min-h-15 flex-col gap-1.5 p-1.5"
                   :data-testid="`cell-${s}`"
                   @start="onDragStart"
                   @end="onDragEnd"

@@ -45,6 +45,7 @@ const StatusBadge = resolveComponent('StatusBadge')
 const ProjectBadge = resolveComponent('ProjectBadge')
 const ProgressBar = resolveComponent('ProgressBar')
 const DueLabel = resolveComponent('DueLabel')
+const UIcon = resolveComponent('UIcon')
 
 function sortHeader(label: string) {
   return ({ column }: { column: any }) => h(UButton, {
@@ -58,45 +59,71 @@ function sortHeader(label: string) {
   })
 }
 
+// Below lg each task is a three-line block in the first column; the other columns are hidden
+const wide = { class: { th: 'max-lg:hidden', td: 'max-lg:hidden' } }
+
 const columns = computed<TableColumn<Task>[]>(() => [
   {
     accessorKey: 'title',
     header: sortHeader(t('list.task')),
-    cell: ({ row }) => h('span', { class: ['font-bold', row.original.title ? 'text-highlighted' : 'text-dimmed'] }, row.original.title || t('common.untitled')),
+    cell: ({ row }) => {
+      const task = row.original
+      const done = task.status === 'done'
+      return h('div', { class: 'flex flex-col gap-1.5' }, [
+        h('span', { class: ['font-bold wrap-anywhere', task.title ? 'text-highlighted' : 'text-dimmed'] }, task.title || t('common.untitled')),
+        h('div', { class: 'flex flex-wrap items-center gap-2 lg:hidden' }, [
+          h(StatusBadge, { status: task.status, size: 'xs' }),
+          h(ProjectBadge, { project: projectOf(task.projectId), size: 'xs' }),
+          h(ProgressBar, { value: task.progress, done, class: 'w-24' })
+        ]),
+        h('div', { class: 'flex items-center gap-3 lg:hidden' }, [
+          h(DueLabel, { due: task.dueEndDate ?? task.dueDate, done }),
+          h('span', { class: 'inline-flex items-center gap-1 text-xs text-muted tabular-nums' }, [
+            h(UIcon, { name: 'i-lucide-pencil', class: 'size-3' }),
+            relativeTime(task.updatedAt)
+          ])
+        ])
+      ])
+    },
     meta: { class: { td: 'max-w-96 whitespace-normal' } }
   },
   {
     accessorKey: 'status',
     header: sortHeader(t('list.status')),
     sortingFn: (a, b) => TASK_STATUSES.indexOf(a.original.status) - TASK_STATUSES.indexOf(b.original.status),
-    cell: ({ row }) => h(StatusBadge, { status: row.original.status, size: 'xs' })
+    cell: ({ row }) => h(StatusBadge, { status: row.original.status, size: 'xs' }),
+    meta: wide
   },
   {
     id: 'project',
     accessorFn: row => projectOf(row.projectId)?.name ?? '',
     header: sortHeader(t('list.project')),
-    cell: ({ row }) => h(ProjectBadge, { project: projectOf(row.original.projectId), size: 'xs' })
+    cell: ({ row }) => h(ProjectBadge, { project: projectOf(row.original.projectId), size: 'xs' }),
+    meta: wide
   },
   {
     accessorKey: 'progress',
     header: sortHeader(t('list.progress')),
-    cell: ({ row }) => h(ProgressBar, { value: row.original.progress, done: row.original.status === 'done', class: 'w-24' })
+    cell: ({ row }) => h(ProgressBar, { value: row.original.progress, done: row.original.status === 'done', class: 'w-24' }),
+    meta: wide
   },
   {
     accessorKey: 'dueDate',
     header: sortHeader(t('list.due')),
-    cell: ({ row }) => h(DueLabel, { due: row.original.dueEndDate ?? row.original.dueDate, done: row.original.status === 'done' })
+    cell: ({ row }) => h(DueLabel, { due: row.original.dueEndDate ?? row.original.dueDate, done: row.original.status === 'done' }),
+    meta: wide
   },
   {
     accessorKey: 'summary',
     header: t('list.summary'),
     cell: ({ row }) => h('span', { class: 'line-clamp-2 text-xs text-muted' }, row.original.summary),
-    meta: { class: { td: 'max-w-80 whitespace-normal' } }
+    meta: { class: { th: 'max-lg:hidden', td: 'max-w-80 whitespace-normal max-lg:hidden' } }
   },
   {
     accessorKey: 'updatedAt',
     header: sortHeader(t('list.lastEdited')),
-    cell: ({ row }) => h('span', { class: 'text-xs text-muted tabular-nums' }, relativeTime(row.original.updatedAt))
+    cell: ({ row }) => h('span', { class: 'text-xs text-muted tabular-nums' }, relativeTime(row.original.updatedAt)),
+    meta: wide
   }
 ])
 
@@ -120,9 +147,9 @@ const total = computed(() => data.value?.length ?? 0)
       </UDashboardNavbar>
       <UDashboardToolbar>
         <template #left>
-          <UInput v-model="q" icon="i-lucide-search" :placeholder="$t('common.search')" size="sm" class="w-40 sm:w-60" data-testid="table-search" />
+          <UInput v-model="q" icon="i-lucide-search" :placeholder="$t('common.search')" size="sm" class="w-20 sm:w-60" data-testid="table-search" />
           <USelect v-model="statusFilter" :items="statusItems" size="sm" class="w-32" />
-          <USelectMenu v-model="projectFilter" :items="projectItems" value-key="value" size="sm" class="w-44" />
+          <USelectMenu v-model="projectFilter" :items="projectItems" value-key="value" size="sm" class="w-32 sm:w-44" />
         </template>
       </UDashboardToolbar>
     </template>
