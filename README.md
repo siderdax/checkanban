@@ -24,6 +24,16 @@ pnpm dev                      # http://localhost:3310
 pnpm agent:dev                # 에이전트 서버 :2125 (채팅용)
 ```
 
+### 운영 (Docker Compose)
+
+```bash
+docker compose up -d --build   # app :3320 (APP_PORT) + agent, DB는 볼륨 app-data의 /data/checkanban.db
+```
+
+- 설정은 `.env`(compose가 읽는다): `NUXT_APP_SECRET`, `NUXT_OAUTH_*`, `NUXT_AUTH_ALLOWED_EMAILS`, `NUXT_AUTH_OPEN`, `OPENAI_*`.
+- nginx는 `~/Projects/nginx`의 `conf.d/chick.steelcup.net.conf`가 `:3320`으로 프록시, 인증서는 호스트 certbot(webroot, 자동 갱신).
+- 개발(`pnpm dev`)은 `data/checkanban.db`를 따로 쓴다. 운영 DB와 섞이지 않는다.
+
 로그인은 **GitHub / Google** (nuxt-auth-utils). `.env.example`의 `NUXT_OAUTH_*`를 채우면 해당 버튼이 나타나고, 콜백은 `https://<도메인>/auth/github`, `/auth/google`.
 - 목업 계정의 데이터는 주인이 이어받는다: `AUTH_ALLOWED_EMAILS`의 이메일, 목록이 없으면 처음 로그인한 사람. 목록이 있으면 목록의 이메일만 가입 가능하고, `AUTH_OPEN=1`이면 누구나 가입해 자기 데이터만 본다(주인은 여전히 목록의 이메일). 같은 이메일의 다른 제공자는 같은 계정으로 본다.
 - 목업 로그인(버튼 한 번)은 개발에서만 기본 on, 운영에서는 `AUTH_MOCK=1`을 줘야 켜진다.

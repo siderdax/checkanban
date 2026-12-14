@@ -1,0 +1,69 @@
+services:
+  app:
+    build:
+      context: .
+      target: app
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-3320}:3000"
+    environment:
+      NUXT_TELEMETRY_DISABLED: "1"
+      NUXT_DATABASE_PATH: /data/checkanban.db
+      NUXT_AGENT_URL: http://agent:2125
+      NUXT_APP_SECRET: ${NUXT_APP_SECRET:?NUXT_APP_SECRET must be at least 32 characters}
+      NUXT_OAUTH_GITHUB_CLIENT_ID: ${NUXT_OAUTH_GITHUB_CLIENT_ID:-}
+      NUXT_OAUTH_GITHUB_CLIENT_SECRET: ${NUXT_OAUTH_GITHUB_CLIENT_SECRET:-}
+      NUXT_OAUTH_GOOGLE_CLIENT_ID: ${NUXT_OAUTH_GOOGLE_CLIENT_ID:-}
+      NUXT_OAUTH_GOOGLE_CLIENT_SECRET: ${NUXT_OAUTH_GOOGLE_CLIENT_SECRET:-}
+      NUXT_AUTH_ALLOWED_EMAILS: ${NUXT_AUTH_ALLOWED_EMAILS:-}
+      NUXT_AUTH_OPEN: ${NUXT_AUTH_OPEN:-false}
+      NUXT_PUBLIC_TIMEZONE: ${APP_TIMEZONE:-Asia/Seoul}
+    volumes:
+      - app-data:/data
+    depends_on:
+      agent:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  agent:
+    build:
+      context: .
+      target: agent
+    restart: unless-stopped
+    environment:
+      NUXT_TELEMETRY_DISABLED: "1"
+      DATABASE_PATH: /data/checkanban.db
+      APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Seoul}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
+    volumes:
+      - app-data:/data
+    expose:
+      - "2125"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:2125/ok').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+volumes:
+  app-data:

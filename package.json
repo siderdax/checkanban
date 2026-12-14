@@ -13,6 +13,7 @@
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "agent:dev": "langgraphjs dev --port 2125 --no-browser",
+    "agent:dev:host": "langgraphjs dev --host 0.0.0.0 --port 2125 --no-browser --no-reload",
     "agent:test": "langgraphjs dev --port 2126 --no-browser --no-reload --config langgraph.test.json",
     "test": "vitest run",
     "test:e2e": "playwright test",
