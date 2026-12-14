@@ -228,7 +228,8 @@ export default defineAppConfig({
     // the theme's own. The ring comes from the surface, at every width
     slideover: {
       slots: {
-        overlay,
+        // A light dim with no blur: the page being worked on stays readable beside the panel
+        overlay: 'bg-black/10 dark:bg-black/30',
         content: [content, 'divide-none sm:shadow-2xl'],
         body: 'content-scale'
       },
