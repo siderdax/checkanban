@@ -179,7 +179,7 @@ export const ops = [
     schema: z.object({
       taskId: z.string(),
       content: z.string().min(1).max(10_000),
-      date: day.optional()
+      date: day.optional().describe('보고일. 비우면 지금의 보고일(16:00 이후는 다음 날)')
     }),
     run: (repo, userId, input) => {
       const worklog = repo.addWorklog(userId, input.taskId, { content: input.content, date: input.date })
@@ -190,10 +190,10 @@ export const ops = [
 
   defineOp({
     name: 'daily_report',
-    description: '특정 날짜(기본 오늘)에 진행한 작업: 작업 일지, 상태 변화, 생성/완료를 프로젝트별로 가져온다.',
+    description: '특정 보고일(기본 지금의 보고일)에 진행한 작업: 작업 일지, 상태 변화, 생성/완료를 프로젝트별로 가져온다. 보고일 하루는 전날 16:00부터 당일 16:00 전까지다.',
     readOnly: true,
     schema: z.object({ date: day.optional() }),
-    run: (repo, userId, input) => repo.dailyReport(userId, input.date ?? repo.today())
+    run: (repo, userId, input) => repo.dailyReport(userId, input.date ?? repo.workDay())
   }),
 
   defineOp({

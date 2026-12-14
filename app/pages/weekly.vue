@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { addDays, isDayKey, reportWeek } from '#shared/dates'
+import { addDays, isDayKey, reportHours, reportWeek } from '#shared/dates'
 import type { WeeklyReport } from '#shared/types'
 
 const { t } = useI18n()
@@ -9,6 +9,7 @@ useHead({ title: () => `${t('nav.weekly')} · Chickanban` })
 const route = useRoute()
 const router = useRouter()
 const today = useToday()
+const workDay = useReportDay()
 const toast = useToast()
 
 const anchor = computed({
@@ -27,6 +28,11 @@ const { data: report, status } = useFetch<WeeklyReport>('/api/reports/weekly', {
 const rangeLabel = computed(() => {
   const { start, end } = reportWeek(anchor.value)
   return `${dayShort(start)} – ${dayShort(end)}`
+})
+
+const rangeHours = computed(() => {
+  const { start, end } = reportWeek(anchor.value)
+  return reportHours(start, end)
 })
 
 const days = computed(() => report.value ? visibleWeekDays(report.value.days, report.value.groups) : [])
@@ -75,7 +81,7 @@ defineShortcuts({
       <UDashboardToolbar>
         <template #left>
           <UButton icon="i-lucide-chevron-left" color="neutral" variant="ghost" size="sm" square :aria-label="$t('weekly.prevWeek')" @click="anchor = addDays(anchor, -7)" />
-          <DayPicker v-model="anchor" :label="rangeLabel" />
+          <DayPicker v-model="anchor" :label="rangeLabel" :hint="rangeHours" />
           <UButton icon="i-lucide-chevron-right" color="neutral" variant="ghost" size="sm" square :aria-label="$t('weekly.nextWeek')" @click="anchor = addDays(anchor, 7)" />
           <UButton v-if="!isCurrent" :label="$t('weekly.thisWeek')" color="neutral" variant="subtle" size="xs" @click="anchor = today" />
         </template>
@@ -111,7 +117,7 @@ defineShortcuts({
             <NuxtLink
               :to="`/daily?date=${day}`"
               class="mb-2 block text-sm font-extrabold hover:text-primary"
-              :class="day === today ? 'text-primary' : ''"
+              :class="day === workDay ? 'text-primary' : ''"
             >
               {{ dayShort(day) }}
             </NuxtLink>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { addDays, isDayKey } from '#shared/dates'
+import { addDays, isDayKey, reportHours } from '#shared/dates'
 import type { DailyReport } from '#shared/types'
 
 const { t } = useI18n()
@@ -8,7 +8,7 @@ useHead({ title: () => `${t('nav.daily')} · Chickanban` })
 
 const route = useRoute()
 const router = useRouter()
-const today = useToday()
+const today = useReportDay()
 const toast = useToast()
 
 const date = computed({
@@ -51,7 +51,7 @@ defineShortcuts({
       <UDashboardToolbar>
         <template #left>
           <UButton icon="i-lucide-chevron-left" color="neutral" variant="ghost" size="sm" square :aria-label="$t('daily.prevDay')" @click="date = addDays(date, -1)" />
-          <DayPicker v-model="date" :label="dayLong(date)" />
+          <DayPicker v-model="date" :label="dayLong(date)" :hint="reportHours(date)" />
           <UButton icon="i-lucide-chevron-right" color="neutral" variant="ghost" size="sm" square :aria-label="$t('daily.nextDay')" @click="date = addDays(date, 1)" />
           <UButton v-if="date !== today" :label="$t('common.today')" color="neutral" variant="subtle" size="xs" @click="date = today" />
         </template>

@@ -24,6 +24,20 @@ export function isDayKey(value: unknown): value is string {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
 }
 
+/** The daily report is due at this hour; what comes later belongs to the next day's report */
+export const REPORT_CUTOFF_HOUR = 16
+
+/** The report day of an instant: day D runs from 16:00 on D-1 up to 16:00 on D. */
+export function reportDay(value: Date | string | number = new Date(), timeZone = DEFAULT_TIMEZONE): string {
+  return dayKey(new Date(value).getTime() + (24 - REPORT_CUTOFF_HOUR) * 3_600_000, timeZone)
+}
+
+/** "12/13 16:00 – 12/14 16:00": the clock time covered by the report days `start` to `end` */
+export function reportHours(start: string, end = start): string {
+  const at = (day: string) => `${Number(day.slice(5, 7))}/${Number(day.slice(8))} ${REPORT_CUTOFF_HOUR}:00`
+  return `${at(addDays(start, -1))} – ${at(end)}`
+}
+
 /** Calendar arithmetic on YYYY-MM-DD keys, independent of the host time zone. */
 export function addDays(day: string, amount: number): string {
   const date = new Date(`${day}T00:00:00Z`)

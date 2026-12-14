@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test'
-import { addDays, dayKey, weekday } from '../../shared/dates'
+import { addDays, reportDay, weekday } from '../../shared/dates'
 import { createTask, field, login } from './helpers'
 
-const today = () => dayKey(new Date(), 'Asia/Seoul')
+const today = () => reportDay(new Date(), 'Asia/Seoul')
 /** Fri/Sat/Sun belong to the report that ends next Thursday. */
 const reportAnchorFor = (day: string) => [5, 6, 0].includes(weekday(day)) ? addDays(day, (8 - weekday(day)) % 7 || 1) : day
 

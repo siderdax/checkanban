@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRepository, migrate, type Repository } from '../../server/utils/repository'
 import { runOp } from '../../server/lib/ops'
 import { addDays } from '../../shared/dates'
@@ -16,6 +16,22 @@ beforeEach(() => {
 })
 
 describe('tasks', () => {
+  it('counts work done from 16:00 for the next day', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-14T15:59:00+09:00') })
+    const task = repo.createTask(userId, { title: 'cutoff', projectId: null })
+    repo.addWorklog(userId, task.id, { content: 'before' })
+    vi.setSystemTime(new Date('2026-12-14T16:00:00+09:00'))
+    repo.addWorklog(userId, task.id, { content: 'after' })
+    repo.updateTask(userId, task.id, { status: 'done' })
+    vi.useRealTimers()
+
+    const logs = (day: string) => repo.dailyReport(userId, day).groups.flatMap(g => g.tasks).flatMap(t => t.worklogs.map(w => w.content))
+    expect(logs('2026-12-14')).toEqual(['before'])
+    expect(logs('2026-12-15')).toEqual(['after'])
+    expect(repo.dailyReport(userId, '2026-12-14').stats).toMatchObject({ created: 1, completed: 0 })
+    expect(repo.dailyReport(userId, '2026-12-15').stats).toMatchObject({ completed: 1 })
+  })
+
   it('creates, moves to done, and logs activities', () => {
     const task = repo.createTask(userId, { title: 'A', projectId: null })
     expect(task.status).toBe('todo')

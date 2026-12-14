@@ -4,10 +4,15 @@ import type { Worklog } from '#shared/types'
 const props = defineProps<{ taskId: string, worklogs: Worklog[] }>()
 const emit = defineEmits<{ changed: [worklogs: Worklog[]] }>()
 
-const today = useToday()
+const reportDay = useReportDay()
 const toast = useToast()
 
-const date = ref<string | null>(today.value)
+// Follows the current report day (it moves on at 16:00) until a date is picked
+const picked = ref<string | null>(null)
+const date = computed<string | null>({
+  get: () => picked.value ?? reportDay.value,
+  set: value => picked.value = value
+})
 const content = ref('')
 const adding = ref(false)
 const editingId = ref<string | null>(null)
@@ -29,7 +34,7 @@ async function add() {
   try {
     const log = await $fetch<Worklog>(`/api/tasks/${props.taskId}/worklogs`, {
       method: 'POST',
-      body: { content: text, date: date.value ?? today.value }
+      body: { content: text, date: date.value }
     })
     content.value = ''
     emit('changed', [log, ...props.worklogs].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)))

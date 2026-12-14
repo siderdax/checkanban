@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite'
 import { PROJECT_COLORS, type Notice, type NoticeKind } from '../../shared/types'
-import { addDays, dayKey, DEFAULT_TIMEZONE, diffDays, reportWeek } from '../../shared/dates'
+import { addDays, dayKey, DEFAULT_TIMEZONE, diffDays, reportDay, reportWeek } from '../../shared/dates'
 import { overlaps, shiftDue, taskSpan } from '../../shared/calendar'
 import { NO_PROJECT_CALENDAR, TASK_EVENT_PREFIX, type Calendar, type CalendarEvent } from '../../shared/utils/calendar-types'
 import type {
@@ -235,6 +235,8 @@ export function createRepository(db: DatabaseSync, options: RepositoryOptions = 
   const timezone = options.timezone || DEFAULT_TIMEZONE
   const today = () => dayKey(new Date(), timezone)
   const toDay = (iso: string) => dayKey(iso, timezone)
+  /** The day work counts for (worklogs, activities): closes at 16:00, unlike the calendar day */
+  const workDay = (iso?: string) => reportDay(iso, timezone)
 
   function all(sql: string, ...params: SQLInputValue[]): Row[] {
     return db.prepare(sql).all(...params) as Row[]
@@ -261,7 +263,7 @@ export function createRepository(db: DatabaseSync, options: RepositoryOptions = 
   }
 
   function logActivity(userId: string, taskId: string, kind: ActivityKind, fromValue: unknown, toValue: unknown, at = nowIso()) {
-    const day = toDay(at)
+    const day = workDay(at)
     const from = fromValue == null ? null : String(fromValue)
     const to = toValue == null ? null : String(toValue)
 
@@ -595,7 +597,7 @@ export function createRepository(db: DatabaseSync, options: RepositoryOptions = 
     const id = randomUUID()
     const at = nowIso()
     run('INSERT INTO worklogs (id, task_id, user_id, date, content, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      id, taskId, userId, input.date ?? today(), input.content.trim(), at, at)
+      id, taskId, userId, input.date ?? workDay(), input.content.trim(), at, at)
     touchTask(taskId, at)
     return toWorklog(get('SELECT * FROM worklogs WHERE id = ?', id)!)
   }
@@ -840,6 +842,7 @@ export function createRepository(db: DatabaseSync, options: RepositoryOptions = 
   return {
     timezone,
     today,
+    workDay,
     upsertUser,
     signIn,
     getUser,
