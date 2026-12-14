@@ -164,7 +164,7 @@ function addIn(laneKey: string, s: TaskStatus) {
 </script>
 
 <template>
-  <UDashboardPanel id="board" :ui="{ body: 'p-0 sm:p-0' }">
+  <UDashboardPanel id="board" :ui="{ body: 'content-scale p-0 sm:p-0' }">
     <template #header>
       <UDashboardNavbar title="보드">
         <template #leading>

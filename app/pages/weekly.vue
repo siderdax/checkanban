@@ -116,7 +116,7 @@ defineShortcuts({
             <p v-if="!dayGroups(day).length" class="text-xs text-dimmed">—</p>
             <div v-for="group in dayGroups(day)" :key="group.project?.id ?? 'none'" class="mb-3">
               <ProjectBadge v-if="group.project" :project="group.project" size="xs" />
-              <span v-else class="text-[12.5px] font-bold text-muted">프로젝트 없음</span>
+              <span v-else class="text-(length:--text-small) font-bold text-muted">프로젝트 없음</span>
               <ul class="divide-y divide-default">
                 <ReportTaskItem v-for="item in group.tasks" :key="item.task.id" :item="item" :day="day" />
               </ul>

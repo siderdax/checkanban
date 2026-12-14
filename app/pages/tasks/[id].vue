@@ -7,7 +7,7 @@ useHead({ title: '작업 · Chickanban' })
 </script>
 
 <template>
-  <UDashboardPanel :id="`task-${id}`">
+  <UDashboardPanel :id="`task-${id}`" :ui="{ body: 'content-scale' }">
     <template #header>
       <UDashboardNavbar>
         <template #leading>

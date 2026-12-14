@@ -15,7 +15,18 @@
 
 /* Content areas (panel bodies, task peek) read one type step larger than the app chrome
    (sidebar, navbars, toolbars): xs→sm, sm→base, …  Tailwind utilities read these variables. */
+:root {
+  /* Fixed small sizes used by badges and labels; one step up inside .content-scale */
+  --text-tiny: 10px;
+  --text-small: 11px;
+  --text-mid: 13px;
+}
+
+/* Board, task peek and task page read one type step larger than the rest */
 .content-scale {
+  --text-tiny: 12px;
+  --text-small: 12.5px;
+  --text-mid: 15px;
   --text-xs: 0.875rem;
   --text-xs--line-height: calc(1.25 / 0.875);
   --text-sm: 1rem;
@@ -28,22 +39,6 @@
   --text-xl--line-height: calc(2 / 1.5);
   --text-2xl: 1.875rem;
   --text-2xl--line-height: calc(2.25 / 1.875);
-}
-
-/* The calendar keeps the template's own type scale */
-.content-scale.type-default {
-  --text-xs: 0.75rem;
-  --text-xs--line-height: calc(1 / 0.75);
-  --text-sm: 0.875rem;
-  --text-sm--line-height: calc(1.25 / 0.875);
-  --text-base: 1rem;
-  --text-base--line-height: calc(1.5 / 1);
-  --text-lg: 1.125rem;
-  --text-lg--line-height: calc(1.75 / 1.125);
-  --text-xl: 1.25rem;
-  --text-xl--line-height: calc(1.75 / 1.25);
-  --text-2xl: 1.5rem;
-  --text-2xl--line-height: calc(2 / 1.5);
 }
 
 html {

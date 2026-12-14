@@ -18,8 +18,8 @@ const completed = computed(() => completedIn({ ...props.item, activities: activi
       <button type="button" class="min-w-0 text-left text-sm font-bold hover:text-primary hover:underline" @click="openTask(item.task.id)">
         {{ item.task.title || '제목 없음' }}
       </button>
-      <span v-for="tag in tags" :key="tag" class="rounded bg-elevated px-1.5 py-px text-[12.5px] text-muted">{{ tag }}</span>
-      <span v-if="item.task.progress != null && item.task.status !== 'done'" class="font-mono text-[12.5px] text-dimmed">{{ item.task.progress }}%</span>
+      <span v-for="tag in tags" :key="tag" class="rounded bg-elevated px-1.5 py-px text-(length:--text-small) text-muted">{{ tag }}</span>
+      <span v-if="item.task.progress != null && item.task.status !== 'done'" class="font-mono text-(length:--text-small) text-dimmed">{{ item.task.progress }}%</span>
     </div>
     <ul v-if="worklogs.length || (completed && item.task.summary)" class="mt-1 space-y-0.5 pl-1">
       <li v-for="log in worklogs" :key="log.id" class="flex gap-2 text-sm text-toned">

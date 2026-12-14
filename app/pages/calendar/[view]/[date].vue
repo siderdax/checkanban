@@ -54,7 +54,7 @@ function onViewChange(value: string | number) {
 </script>
 
 <template>
-  <UDashboardPanel id="calendar" :ui="{ body: 'type-default p-0 sm:p-0 gap-0 sm:gap-0 overflow-hidden flex-row' }">
+  <UDashboardPanel id="calendar" :ui="{ body: 'p-0 sm:p-0 gap-0 sm:gap-0 overflow-hidden flex-row' }">
     <template #body>
   <!-- The calendar's own column: new event, mini calendar, calendars (projects) -->
   <aside class="hidden w-64 shrink-0 flex-col gap-3 overflow-y-auto border-e border-default p-2 lg:flex">
