@@ -2,7 +2,7 @@
 
 치킨(chicken) + 칸반(kanban). 마스코트는 닭.
 
-개인 업무 칸반. Notion 칸반 보드를 대체한다. Nuxt 4 + Nuxt UI 4 + SQLite + LangGraph 에이전트.
+개인 업무 칸반. Nuxt 4 + Nuxt UI 4 + SQLite + LangGraph 에이전트.
 
 - **보드**: 상태(시작 전 · 개발 중 · 테스트 중 · 리뷰 중 · 완료) × 프로젝트 레인, 드래그로 이동. 완료 열은 오늘/7일/30일
 - **작업 상세**: 속성(상태·프로젝트·마감일·진행률·수행내역), 마크다운 문서 본문(`/` 블록 메뉴), 작업 일지, 변경 기록
@@ -24,14 +24,6 @@ pnpm agent:dev                # 에이전트 서버 :2125 (채팅용)
 ```
 
 로그인은 현재 **목업**(버튼 하나, 계정 1개). `AUTH_MOCK=0`으로 끄고 nuxt-auth-utils OAuth를 붙이면 된다.
-
-## Notion 이관
-
-```bash
-pnpm import:notion data/notion-export   # tasks.json + bodies/<pageId>.md
-```
-
-같은 Notion URL은 갱신(멱등). 프로젝트 색·순서·숨김 레인도 옮긴다. 진행률/수행내역이 뒤바뀐 행은 `%` 값을 진행률로 정규화.
 
 ## 데이터 모델
 
@@ -60,6 +52,5 @@ app/        페이지(보드·목록·일간·주간·캘린더·프로젝트·�
 server/     API, 인증 미들웨어(세션 + Bearer), /mcp, lib/ops.ts(에이전트·MCP 공용 도구)
 agent/      LangGraph deep agent (도구 = server/lib/ops.ts)
 shared/     타입, zod 스키마, 날짜 유틸(reportWeek), 캘린더 배치(calendar.ts)
-scripts/    Notion 가져오기
 docs/       리서치(Nuxt UI 템플릿), Hermes 연동
 ```

@@ -69,7 +69,7 @@ button:not(:disabled),
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
 }
 
-/* Task body editor: Notion-like document typography */
+/* Task body editor: Document-style typography */
 .doc-editor .tiptap {
   font-size: 0.9375rem;
   line-height: 1.75;

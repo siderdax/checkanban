@@ -176,3 +176,23 @@ describe('calendar events', () => {
     expect(repo.deleteEvent(userId, 'mine')).toBe(true)
   })
 })
+
+describe('migrate', () => {
+  it('drops the legacy notion_url column and keeps tasks', () => {
+    const db = new DatabaseSync(':memory:')
+    migrate(db)
+    db.exec(`ALTER TABLE tasks ADD COLUMN notion_url TEXT;
+      CREATE UNIQUE INDEX tasks_notion_url ON tasks(user_id, notion_url) WHERE notion_url IS NOT NULL;
+      PRAGMA user_version = 2`)
+    const legacy = createRepository(db, { timezone: 'Asia/Seoul' })
+    const user = legacy.upsertUser({ provider: 'test', providerId: 'u2', name: 'Old' })
+    const task = legacy.createTask(user.id, { title: 'keep me', projectId: null })
+    db.prepare('UPDATE tasks SET notion_url = ? WHERE id = ?').run('https://example.invalid/x', task.id)
+
+    migrate(db)
+
+    const columns = (db.prepare('PRAGMA table_info(tasks)').all() as { name: string }[]).map(column => column.name)
+    expect(columns).not.toContain('notion_url')
+    expect(createRepository(db, { timezone: 'Asia/Seoul' }).getTask(user.id, task.id)?.title).toBe('keep me')
+  })
+})

@@ -14,7 +14,6 @@
     "postinstall": "nuxt prepare",
     "agent:dev": "langgraphjs dev --port 2125 --no-browser",
     "agent:test": "langgraphjs dev --port 2126 --no-browser --no-reload --config langgraph.test.json",
-    "import:notion": "tsx --env-file-if-exists=.env scripts/import-notion.ts",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "typecheck": "nuxt typecheck"

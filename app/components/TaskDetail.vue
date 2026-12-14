@@ -194,9 +194,6 @@ defineExpose({ copyLink, askDelete: () => { confirmDelete.value = true } })
       <span>생성 {{ new Date(task.createdAt).toLocaleString('ko-KR') }}</span>
       <span>수정 {{ relativeTime(task.updatedAt) }}</span>
       <span v-if="saving" class="text-primary">저장 중…</span>
-      <ULink v-if="task.notionUrl" :to="task.notionUrl" target="_blank" class="inline-flex items-center gap-1 hover:text-default">
-        <UIcon name="i-lucide-external-link" class="size-3" />Notion
-      </ULink>
     </div>
 
     <UModal v-model:open="confirmDelete" title="작업 삭제" :ui="{ footer: 'justify-end' }">

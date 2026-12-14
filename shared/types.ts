@@ -46,7 +46,6 @@ export interface Task {
   createdAt: string
   updatedAt: string
   completedAt: string | null
-  notionUrl: string | null
   hasBody?: boolean
   body?: string
 }

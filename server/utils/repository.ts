@@ -23,7 +23,7 @@ import type { TaskCreateInput, TaskListQuery, TaskPatchInput } from '../../share
 
 type Row = Record<string, unknown>
 
-const SCHEMA_VERSION = 2
+const SCHEMA_VERSION = 3
 
 export function migrate(db: DatabaseSync) {
   const version = Number((db.prepare('PRAGMA user_version').get() as Row).user_version ?? 0)
@@ -67,12 +67,10 @@ export function migrate(db: DatabaseSync) {
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL,
       completed_at TEXT,
-      completed_day TEXT,
-      notion_url TEXT
+      completed_day TEXT
     );
     CREATE INDEX IF NOT EXISTS tasks_user_status ON tasks(user_id, status, sort_order);
     CREATE INDEX IF NOT EXISTS tasks_user_completed ON tasks(user_id, completed_day);
-    CREATE UNIQUE INDEX IF NOT EXISTS tasks_notion_url ON tasks(user_id, notion_url) WHERE notion_url IS NOT NULL;
 
     CREATE TABLE IF NOT EXISTS worklogs (
       id TEXT PRIMARY KEY,
@@ -124,6 +122,11 @@ export function migrate(db: DatabaseSync) {
     );
     CREATE INDEX IF NOT EXISTS events_user_range ON events(user_id, start, "end");
   `)
+  // v3: the Notion link column is gone along with the import
+  const columns = db.prepare('PRAGMA table_info(tasks)').all() as Row[]
+  if (columns.some(column => column.name === 'notion_url')) {
+    db.exec('DROP INDEX IF EXISTS tasks_notion_url; ALTER TABLE tasks DROP COLUMN notion_url;')
+  }
   db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`)
 }
 
@@ -176,7 +179,6 @@ function toTask(row: Row, withBody = false): Task {
     createdAt: str(row.created_at),
     updatedAt: str(row.updated_at),
     completedAt: strOrNull(row.completed_at),
-    notionUrl: strOrNull(row.notion_url),
     hasBody: row.has_body != null ? Boolean(row.has_body) : undefined
   }
   if (withBody) task.body = str(row.body)
@@ -207,27 +209,13 @@ function toActivity(row: Row): Activity {
 }
 
 const TASK_COLUMNS = `t.id, t.title, t.status, t.project_id, t.progress, t.summary, t.due_date, t.due_end_date,
-  t.sort_order, t.created_at, t.updated_at, t.completed_at, t.notion_url, (length(t.body) > 0) AS has_body`
+  t.sort_order, t.created_at, t.updated_at, t.completed_at, (length(t.body) > 0) AS has_body`
 
 /** Text fields that are coalesced into one activity per task per day. */
 const COALESCED_KINDS = new Set<ActivityKind>(['title', 'summary', 'body', 'progress', 'due'])
 
 export interface RepositoryOptions {
   timezone?: string
-}
-
-export interface ImportTaskInput {
-  notionUrl: string
-  title: string
-  status: TaskStatus
-  projectName: string | null
-  progress: number | null
-  summary: string
-  body: string
-  dueDate: string | null
-  dueEndDate: string | null
-  createdAt: string
-  updatedAt: string
 }
 
 export function createRepository(db: DatabaseSync, options: RepositoryOptions = {}) {
@@ -753,42 +741,7 @@ export function createRepository(db: DatabaseSync, options: RepositoryOptions = 
     return { counts, overdue, dueSoon, today: day }
   }
 
-  // ---------------------------------------------------------------- import / export
-
-  function importTask(userId: string, input: ImportTaskInput): 'created' | 'updated' {
-    const projectId = input.projectName ? createProject(userId, { name: input.projectName }).id : null
-    const existing = get('SELECT id FROM tasks WHERE user_id = ? AND notion_url = ?', userId, input.notionUrl)
-    const completedAt = input.status === 'done' ? input.updatedAt : null
-    const completedDay = completedAt ? toDay(completedAt) : null
-
-    return transaction(() => {
-      if (existing) {
-        const id = str(existing.id)
-        run(`UPDATE tasks SET project_id = ?, title = ?, status = ?, progress = ?, summary = ?,
-            body = CASE WHEN ? != '' THEN ? ELSE body END, due_date = ?, due_end_date = ?, created_at = ?, updated_at = ?,
-            completed_at = ?, completed_day = ? WHERE id = ?`,
-        projectId, input.title, input.status, input.progress, input.summary, input.body, input.body,
-        input.dueDate, input.dueEndDate, input.createdAt, input.updatedAt, completedAt, completedDay, id)
-        return 'updated' as const
-      }
-
-      const id = randomUUID()
-      const sortOrder = Date.parse(input.createdAt) / -1000
-      run(`INSERT INTO tasks (id, user_id, project_id, title, status, progress, summary, body, due_date, due_end_date,
-          sort_order, created_at, updated_at, completed_at, completed_day, notion_url)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      id, userId, projectId, input.title, input.status, input.progress, input.summary, input.body,
-      input.dueDate, input.dueEndDate, sortOrder, input.createdAt, input.updatedAt, completedAt, completedDay, input.notionUrl)
-
-      logActivity(userId, id, 'created', null, 'todo', input.createdAt)
-      if (input.status === 'done') {
-        logActivity(userId, id, 'status', null, 'done', input.updatedAt)
-      } else if (toDay(input.updatedAt) !== toDay(input.createdAt)) {
-        logActivity(userId, id, input.summary ? 'summary' : 'body', null, input.summary || null, input.updatedAt)
-      }
-      return 'created' as const
-    })
-  }
+  // ---------------------------------------------------------------- export
 
   function exportAll(userId: string) {
     return {
@@ -834,7 +787,6 @@ export function createRepository(db: DatabaseSync, options: RepositoryOptions = 
     deleteEvent,
     updateTaskFromEvent,
     stats,
-    importTask,
     exportAll
   }
 }
