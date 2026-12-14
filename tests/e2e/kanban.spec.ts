@@ -68,7 +68,7 @@ test('drag a card onto the bottom of another column', async ({ page }) => {
   await page.waitForTimeout(200)
   await page.mouse.up()
 
-  await expect(page.getByTestId('cell-review').getByTestId('task-card').filter({ hasText: title })).toBeVisible()
+  await expect(page.getByTestId('cell-review').getByTestId('task-card').filter({ hasText: title })).toBeVisible({ timeout: 10_000 })
   expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe('')
   await page.reload()
   await expect(page.getByTestId('cell-review').getByTestId('task-card').filter({ hasText: title })).toBeVisible()

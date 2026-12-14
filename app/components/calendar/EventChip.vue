@@ -49,7 +49,7 @@ const moving = computed(() => movingId.value === props.event.id)
       >
         <UIcon
           :name="event.taskId ? (event.status === 'done' ? 'i-lucide-check' : 'i-lucide-flag') : 'i-lucide-calendar'"
-          class="size-2.5 shrink-0 text-inverted"
+          class="size-2.5 shrink-0 text-black/60"
         />
       </span>
       <span

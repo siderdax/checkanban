@@ -196,3 +196,17 @@ describe('migrate', () => {
     expect(createRepository(db, { timezone: 'Asia/Seoul' }).getTask(user.id, task.id)?.title).toBe('keep me')
   })
 })
+
+describe('project colours', () => {
+  it('gives new projects different palette colours until it has to repeat', () => {
+    const colors = Array.from({ length: 6 }, (_, i) => repo.createProject(userId, { name: `Auto ${i}` }).color)
+    expect(new Set(colors).size).toBe(6)
+    expect(colors).not.toContain('neutral')
+  })
+
+  it('keeps a colour that is asked for and lets it be changed', () => {
+    const project = repo.createProject(userId, { name: 'Pick', color: 'rose' })
+    expect(project.color).toBe('rose')
+    expect(repo.updateProject(userId, project.id, { color: 'indigo', name: 'Picked' })).toMatchObject({ color: 'indigo', name: 'Picked' })
+  })
+})

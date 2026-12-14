@@ -55,7 +55,7 @@ export const worklogPatchSchema = z.object({
 
 export const projectCreateSchema = z.object({
   name: z.string().trim().min(1).max(80),
-  color: colorSchema.default('neutral')
+  color: colorSchema.optional()
 })
 
 export const projectPatchSchema = z.object({

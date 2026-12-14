@@ -1,5 +1,7 @@
 {
-  "app": { "name": "Chickanban" },
+  "app": {
+    "name": "Chickanban"
+  },
   "nav": {
     "board": "보드",
     "list": "목록",
@@ -117,7 +119,38 @@
     "up": "위로",
     "down": "아래로",
     "deleteTitle": "프로젝트 삭제",
-    "deleteBody": "“{name}” 삭제 시 작업 {count}개는 프로젝트 없음으로 남습니다."
+    "deleteBody": "“{name}” 삭제 시 작업 {count}개는 프로젝트 없음으로 남습니다.",
+    "add": "프로젝트 추가",
+    "edit": "프로젝트 편집",
+    "editShort": "편집",
+    "name": "이름",
+    "namePlaceholder": "프로젝트 이름",
+    "save": "저장",
+    "showOnBoardSwitch": "보드에 표시",
+    "duplicate": "같은 이름의 프로젝트가 있습니다.",
+    "empty": "프로젝트가 없습니다",
+    "counts": "진행 중 / 전체",
+    "colorNames": {
+      "neutral": "회색",
+      "stone": "갈색",
+      "red": "빨강",
+      "orange": "주황",
+      "amber": "호박",
+      "yellow": "노랑",
+      "lime": "라임",
+      "green": "초록",
+      "emerald": "에메랄드",
+      "teal": "청록",
+      "cyan": "시안",
+      "sky": "하늘",
+      "blue": "파랑",
+      "indigo": "남색",
+      "violet": "보라",
+      "purple": "자주",
+      "fuchsia": "푸크시아",
+      "pink": "분홍",
+      "rose": "장미"
+    }
   },
   "settings": {
     "display": "화면",

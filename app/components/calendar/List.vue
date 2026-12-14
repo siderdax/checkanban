@@ -19,7 +19,7 @@ const { calendars, hiddenCalendars, toggleCalendar, showDone } = useCalendarEven
         class="flex size-4 shrink-0 items-center justify-center rounded-xs transition-colors"
         :class="hiddenCalendars.includes(calendar.id) ? 'ring ring-inset ring-accented' : calendarDotClasses[calendar.color]"
       >
-        <UIcon v-if="!hiddenCalendars.includes(calendar.id)" name="i-lucide-check" class="size-3 text-white" />
+        <UIcon v-if="!hiddenCalendars.includes(calendar.id)" name="i-lucide-check" class="size-3 text-black/60" />
       </span>
       <span class="truncate" :class="hiddenCalendars.includes(calendar.id) && 'text-muted'">{{ calendarName(calendar) }}</span>
     </button>

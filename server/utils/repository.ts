@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite'
+import { PROJECT_COLORS } from '../../shared/types'
 import { addDays, dayKey, DEFAULT_TIMEZONE, diffDays, reportWeek } from '../../shared/dates'
 import { overlaps, shiftDue, taskSpan } from '../../shared/calendar'
 import { NO_PROJECT_CALENDAR, TASK_EVENT_PREFIX, type Calendar, type CalendarEvent } from '../../shared/utils/calendar-types'
@@ -352,13 +353,20 @@ export function createRepository(db: DatabaseSync, options: RepositoryOptions = 
     return row ? toProject(row) : null
   }
 
+  /** The palette colour the fewest projects wear (the greys and browns are left for projects that ask for them) */
+  function leastUsedColor(userId: string): ProjectColor {
+    const used = new Map(all('SELECT color, COUNT(*) AS n FROM projects WHERE user_id = ? GROUP BY color', userId).map(row => [str(row.color), Number(row.n)]))
+    const candidates = PROJECT_COLORS.filter(color => color !== 'neutral' && color !== 'stone')
+    return candidates.reduce((best, color) => (used.get(color) ?? 0) < (used.get(best) ?? 0) ? color : best)
+  }
+
   function createProject(userId: string, input: { name: string, color?: ProjectColor, hidden?: boolean }): Project {
     const existing = findProjectByName(userId, input.name)
     if (existing) return existing
     const id = randomUUID()
     const max = Number(get('SELECT COALESCE(MAX(sort_order), 0) AS m FROM projects WHERE user_id = ?', userId)?.m ?? 0)
     run('INSERT INTO projects (id, user_id, name, color, sort_order, hidden, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      id, userId, input.name.trim(), input.color ?? 'neutral', max + 1, input.hidden ? 1 : 0, nowIso())
+      id, userId, input.name.trim(), input.color ?? leastUsedColor(userId), max + 1, input.hidden ? 1 : 0, nowIso())
     return getProject(userId, id)!
   }
 

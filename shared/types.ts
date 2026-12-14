@@ -10,7 +10,8 @@ export const STATUS_META: Record<TaskStatus, { label: string, group: 'todo' | 'p
 }
 
 export const PROJECT_COLORS = [
-  'neutral', 'stone', 'red', 'orange', 'amber', 'yellow', 'green', 'teal', 'sky', 'blue', 'violet', 'purple', 'pink'
+  'neutral', 'stone', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky',
+  'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink', 'rose'
 ] as const
 export type ProjectColor = typeof PROJECT_COLORS[number]
 

@@ -1,5 +1,7 @@
 {
-  "app": { "name": "Chickanban" },
+  "app": {
+    "name": "Chickanban"
+  },
   "nav": {
     "board": "Board",
     "list": "List",
@@ -117,7 +119,38 @@
     "up": "Move up",
     "down": "Move down",
     "deleteTitle": "Delete project",
-    "deleteBody": "Deleting “{name}” leaves its {count} task(s) without a project."
+    "deleteBody": "Deleting “{name}” leaves its {count} task(s) without a project.",
+    "add": "Add project",
+    "edit": "Edit project",
+    "editShort": "Edit",
+    "name": "Name",
+    "namePlaceholder": "Project name",
+    "save": "Save",
+    "showOnBoardSwitch": "Show on board",
+    "duplicate": "A project with that name already exists.",
+    "empty": "No projects",
+    "counts": "Open / total",
+    "colorNames": {
+      "neutral": "Gray",
+      "stone": "Brown",
+      "red": "Red",
+      "orange": "Orange",
+      "amber": "Amber",
+      "yellow": "Yellow",
+      "lime": "Lime",
+      "green": "Green",
+      "emerald": "Emerald",
+      "teal": "Teal",
+      "cyan": "Cyan",
+      "sky": "Sky",
+      "blue": "Blue",
+      "indigo": "Indigo",
+      "violet": "Violet",
+      "purple": "Purple",
+      "fuchsia": "Fuchsia",
+      "pink": "Pink",
+      "rose": "Rose"
+    }
   },
   "settings": {
     "display": "Display",
