@@ -293,8 +293,8 @@ export function createRepository(db: DatabaseSync, options: RepositoryOptions = 
   /**
    * Sign-in for a real provider. Who gets in:
    * - an identity seen before, or one whose email belongs to an existing account (the same person on the other provider)
-   * - the very first person, who also takes over the mock account's data so nothing is lost
    * - anyone on the allowed list, or anyone at all in `open` mode
+   * - with no list: the very first person. Whoever becomes the first user takes over the mock account's data so nothing is lost
    * Everybody else is refused (`null`).
    */
   function signIn(
@@ -310,10 +310,14 @@ export function createRepository(db: DatabaseSync, options: RepositoryOptions = 
     }
 
     const realUsers = Number(get('SELECT COUNT(*) AS n FROM users WHERE provider != \'mock\'')?.n ?? 0)
-    const allowed = policy.open || realUsers === 0 || Boolean(email && policy.allowedEmails?.some(item => item.trim().toLowerCase() === email))
+    const listed = Boolean(email && policy.allowedEmails?.some(item => item.trim().toLowerCase() === email))
+    // With a list, the first person has to be on it too; without one, whoever arrives first is the owner
+    const allowed = policy.open || listed || (realUsers === 0 && !policy.allowedEmails?.length)
     if (!allowed) return null
 
-    const mock = realUsers === 0 ? get('SELECT id FROM users WHERE provider = \'mock\' ORDER BY created_at LIMIT 1') : undefined
+    // The mock account's data goes to the first owner: a listed email, or whoever comes first when there is no list
+    const owner = !policy.allowedEmails?.length || listed
+    const mock = owner ? get('SELECT id FROM users WHERE provider = \'mock\' ORDER BY created_at LIMIT 1') : undefined
     if (mock) {
       run('UPDATE users SET provider = ?, provider_id = ?, name = ?, email = ?, avatar = ? WHERE id = ?',
         input.provider, input.providerId, input.name, email, input.avatar ?? null, str(mock.id))

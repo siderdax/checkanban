@@ -29,7 +29,11 @@ export async function finishLogin(
     allowedEmails: String(config.authAllowedEmails || '').split(',').map(item => item.trim()).filter(Boolean),
     open: Boolean(config.authOpen)
   })
-  if (!user) return loginFailed(event, 'denied')
+  if (!user) {
+    // So the owner can see which address to add to the allowed list
+    console.warn(`[auth] denied ${identity.provider} login: ${identity.email || '(no email)'}`)
+    return loginFailed(event, 'denied')
+  }
 
   await setUserSession(event, { user, loggedInAt: new Date().toISOString() })
   const target = safeRedirect(getCookie(h3, LOGIN_REDIRECT_COOKIE))

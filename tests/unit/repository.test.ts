@@ -240,8 +240,44 @@ describe('signIn', () => {
     expect(repo.signIn({ provider: 'google', providerId: 'y', name: 'Y', email: 'y@example.com' }, { open: true })).not.toBeNull()
   })
 
+  it('with an allowed list, even the first person has to be on it', () => {
+    expect(repo.signIn(github, { allowedEmails: ['someone@else.com'] })).toBeNull()
+    expect(repo.signIn(github, { allowedEmails: ['owner@example.com'] })).not.toBeNull()
+  })
+
+  it('in open mode a stranger gets a fresh account and the owner still inherits the data', () => {
+    const mock = repo.upsertUser({ provider: 'mock', providerId: 'local', name: '나' })
+    const policy = { open: true, allowedEmails: ['owner@example.com'] }
+    const stranger = repo.signIn({ provider: 'google', providerId: 's', name: 'S', email: 's@example.com' }, policy)!
+    expect(stranger.id).not.toBe(mock.id)
+    expect(repo.signIn(github, policy)!.id).toBe(mock.id)
+  })
+
   it('treats the same email on another provider as the same account', () => {
     const owner = repo.signIn(github)!
     expect(repo.signIn({ provider: 'google', providerId: 'g1', name: 'Owner', email: 'owner@example.com' })?.id).toBe(owner.id)
+  })
+})
+
+describe('accounts are separate', () => {
+  it('one account never sees, edits or deletes another account\'s data', () => {
+    const db = new DatabaseSync(':memory:')
+    migrate(db)
+    const repo = createRepository(db, { timezone: 'Asia/Seoul' })
+    const a = repo.signIn({ provider: 'google', providerId: 'a', name: 'A', email: 'a@example.com' }, { open: true })!
+    const b = repo.signIn({ provider: 'google', providerId: 'b', name: 'B', email: 'b@example.com' }, { open: true })!
+    expect(a.id).not.toBe(b.id)
+
+    const project = repo.createProject(a.id, { name: '공유 이름' })
+    const task = repo.createTask(a.id, { title: 'A의 작업', projectId: project.id })
+
+    // B starts empty, may reuse A's project name, and cannot reach A's rows by id
+    expect(repo.listProjects(b.id)).toEqual([])
+    expect(repo.listTasks(b.id)).toEqual([])
+    expect(() => repo.createProject(b.id, { name: '공유 이름' })).not.toThrow()
+    expect(repo.getProject(b.id, project.id)).toBeNull()
+    expect(repo.updateTask(b.id, task.id, { title: '탈취' })).toBeNull()
+    expect(repo.deleteTask(b.id, task.id)).toBe(false)
+    expect(repo.listTasks(a.id).map(item => item.title)).toEqual(['A의 작업'])
   })
 })
