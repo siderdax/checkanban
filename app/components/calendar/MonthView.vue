@@ -29,6 +29,10 @@ const CHROME_HEIGHT = HEADER_PADDING + HEADER_HEIGHT + WEEKDAY_HEIGHT
 // between a docked label and the title to hold still
 const DOCK_TOP = HEADER_PADDING + (HEADER_HEIGHT - HEADER_BORDER - LABEL_HEIGHT) / 2
 const GRID_TOP = CHROME_HEIGHT - DOCK_TOP
+// The pill is a little taller than its label and has a ring and a shadow, so the
+// overlay that clips the labels starts this far above the dock line, and the
+// pill sits `CLIP_PAD - 2` (Tailwind `top-1`) into it: the same place, uncut
+const CLIP_PAD = 6
 
 const { date, pathFor, visibleMonth, monthLabelsVisible } = useCalendar()
 const { loadRange } = useCalendarEvents()
@@ -428,19 +432,20 @@ onUnmounted(() => {
       also its clip line) down over the grid. Quick to come back once the list
       moves, slower on the way out. Docked, one lands on the header title, so
       it starts where the title does: past the menu button and its gap below
-      `lg`, wider on a touch screen where the button is, on the header padding
+      `lg` (the title takes a wider gap there, so the pill's own edge clears the
+      button), wider on a touch screen where the button is, on the header padding
       above. It cuts off where the title does too, at the width the page
       hands down -->
     <div
       class="absolute inset-x-0 bottom-0 z-40 overflow-hidden pointer-events-none transition-opacity"
       :class="monthLabelsVisible ? 'opacity-100 duration-150' : 'opacity-0 duration-300'"
-      :style="{ top: `${DOCK_TOP}px` }"
+      :style="{ top: `${DOCK_TOP - CLIP_PAD}px` }"
     >
       <!-- A frosted pill: the day numbers it passes over blur behind it instead of colliding with it -->
       <div
         v-for="label in labels"
         :key="label.key"
-        class="absolute top-0 inset-s-13 max-lg:pointer-coarse:inset-s-15 lg:inset-s-4 max-w-(--heading-width) flex items-center gap-1.5 h-9 -mt-0.5 -ms-3 px-3 rounded-xl bg-default/33 dark:bg-elevated/35 backdrop-blur-[3px] backdrop-saturate-150 ring-1 ring-default/70 dark:ring-accented/60 shadow-sm shadow-black/5 dark:shadow-black/30 text-xl sm:text-2xl tracking-tight will-change-[translate]"
+        class="absolute top-1 inset-s-15 max-lg:pointer-coarse:inset-s-17 lg:inset-s-4 max-w-(--heading-width) flex items-center gap-1.5 h-9 -ms-3 px-3 rounded-xl bg-default/33 dark:bg-elevated/35 backdrop-blur-[3px] backdrop-saturate-150 ring-1 ring-default/70 dark:ring-accented/60 shadow-sm shadow-black/5 dark:shadow-black/30 text-xl sm:text-2xl tracking-tight will-change-[translate]"
         :style="{ translate: `0 ${label.y}px` }"
       >
         <span class="font-normal text-muted hidden sm:inline" :class="{ 'order-2': $i18n.locale === 'en' }">{{ label.year }}</span>

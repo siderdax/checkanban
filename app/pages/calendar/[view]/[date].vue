@@ -118,7 +118,7 @@ function onViewChange(value: string | number) {
           transparent copy of itself -->
         <h1
           ref="heading"
-          class="flex items-baseline gap-1.5 text-xl sm:text-2xl tracking-tight min-w-0 flex-1 transition-opacity duration-0"
+          class="flex items-baseline gap-1.5 max-lg:ps-2 text-xl sm:text-2xl tracking-tight min-w-0 flex-1 transition-opacity duration-0"
           :class="view === 'month' && monthLabelsVisible ? 'opacity-0 delay-150' : 'opacity-100'"
         >
           <span class="font-normal text-muted hidden sm:inline" :class="{ 'order-2': $i18n.locale === 'en' }">{{ title.year }}</span>
