@@ -5,7 +5,7 @@ const { t } = useI18n()
 
 defineProps<{ collapsed?: boolean }>()
 
-const { primary, mode } = useTheme()
+const { mode } = useTheme()
 const { preference } = useLanguage()
 const { user, clear } = useUserSession()
 
@@ -23,21 +23,6 @@ const items = computed<DropdownMenuItem[][]>(() => [[{
     onSelect(event: Event) {
       event.preventDefault()
       mode.value = item.value
-    }
-  }))
-}, {
-  label: t('settings.accent'),
-  icon: 'i-lucide-palette',
-  slot: 'accent' as const,
-  children: (Object.keys(PRIMARY_COLORS) as PrimaryColor[]).map(color => ({
-    label: color,
-    slot: 'swatch' as const,
-    swatch: PRIMARY_COLORS[color],
-    type: 'checkbox' as const,
-    checked: primary.value === color,
-    onSelect(event: Event) {
-      event.preventDefault()
-      primary.value = color
     }
   }))
 }, {
@@ -84,12 +69,5 @@ const items = computed<DropdownMenuItem[][]>(() => [[{
       :ui="{ trailingIcon: 'text-dimmed' }"
       data-testid="user-menu"
     />
-
-    <template #accent-trailing>
-      <span class="block size-2.5 shrink-0 rounded-full" :class="PRIMARY_COLORS[primary]" />
-    </template>
-    <template #swatch-leading="{ item }">
-      <span class="ms-0.5 block size-2.5 shrink-0 self-center rounded-full" :class="(item as { swatch: string }).swatch" />
-    </template>
   </UDropdownMenu>
 </template>

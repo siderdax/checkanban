@@ -21,8 +21,7 @@ const links = computed<NavigationMenuItem[][]>(() => [[
   { label: t('nav.calendar'), icon: 'i-lucide-calendar-days', to: '/calendar', onSelect: close },
   { label: t('nav.projects'), icon: 'i-lucide-folder-kanban', to: '/projects', onSelect: close }
 ], [
-  { label: t('nav.agent'), icon: 'i-lucide-bot', onSelect: () => { close(); openChat() } },
-  { label: t('nav.settings'), icon: 'i-lucide-settings', to: '/settings', onSelect: close }
+  { label: t('nav.agent'), icon: 'i-lucide-bot', onSelect: () => { close(); openChat() } }
 ]])
 
 // Command palette (⌘K): navigation, actions, tasks
