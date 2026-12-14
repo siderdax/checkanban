@@ -9,6 +9,13 @@ test('mobile: statuses stack on the board, the list shows three lines per task',
   const project = await (await page.request.post('/api/projects', { data: { name: '모바일프로젝트' } })).json()
   await page.request.post('/api/tasks', { data: { title: `${title} 3`, projectId: project.id, progress: 30, dueDate: '2026-12-31' } })
   await page.reload()
+  // A narrow desktop window is not a phone: the columns stay side by side
+  await page.setViewportSize({ width: 800, height: 844 })
+  const left = (await page.getByTestId('cell-todo').last().boundingBox())!
+  const right = (await page.getByTestId('cell-doing').last().boundingBox())!
+  expect(right.y).toBe(left.y)
+  expect(right.x).toBeGreaterThan(left.x + left.width)
+
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForTimeout(800)
 
