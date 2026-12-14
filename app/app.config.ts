@@ -105,6 +105,12 @@ export default defineAppConfig({
         content
       }
     },
+    // Room under the last row for the floating agent button
+    dashboardPanel: {
+      slots: {
+        body: 'pb-22 sm:pb-22'
+      }
+    },
     dropdownMenu: {
       slots: {
         content

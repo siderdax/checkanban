@@ -14,16 +14,14 @@ useLiveRefresh()
 
 const close = () => { open.value = false }
 
-const links = computed<NavigationMenuItem[][]>(() => [[
+const links = computed<NavigationMenuItem[]>(() => [
   { label: t('nav.board'), icon: 'i-lucide-square-kanban', to: '/', onSelect: close },
   { label: t('nav.list'), icon: 'i-lucide-table-2', to: '/tasks', onSelect: close },
   { label: t('nav.daily'), icon: 'i-lucide-calendar-check', to: '/daily', onSelect: close },
   { label: t('nav.weekly'), icon: 'i-lucide-calendar-range', to: '/weekly', onSelect: close },
   { label: t('nav.calendar'), icon: 'i-lucide-calendar-days', to: '/calendar', onSelect: close },
   { label: t('nav.projects'), icon: 'i-lucide-folder-kanban', to: '/projects', onSelect: close }
-], [
-  { label: t('nav.agent'), icon: 'i-lucide-bot', onSelect: () => { close(); openChat() } }
-]])
+])
 
 // Command palette (⌘K): navigation, actions, tasks
 const searchTerm = ref('')
@@ -45,7 +43,7 @@ const groups = computed<CommandPaletteGroup<CommandPaletteItem>[]>(() => [{
 }, {
   id: 'links',
   label: t('cmd.goto'),
-  items: links.value.flat().filter(link => link.to).map(link => ({ label: link.label, icon: link.icon, to: link.to }))
+  items: links.value.map(link => ({ label: link.label, icon: link.icon, to: link.to }))
 }, {
   id: 'tasks',
   label: t('cmd.tasks'),
@@ -103,8 +101,7 @@ watch(() => route.fullPath, close)
           @click="openNewTask(); close()"
         />
         <UDashboardSearchButton :collapsed="collapsed" :label="$t('common.search')" class="bg-transparent ring-default" />
-        <UNavigationMenu :collapsed="collapsed" :items="links[0]" orientation="vertical" tooltip />
-        <UNavigationMenu :collapsed="collapsed" :items="links[1]" orientation="vertical" tooltip class="mt-auto" />
+        <UNavigationMenu :collapsed="collapsed" :items="links" orientation="vertical" tooltip />
       </template>
 
       <template #footer="{ collapsed }">
@@ -121,6 +118,8 @@ watch(() => route.fullPath, close)
     />
 
     <slot />
+
+    <AgentButton />
 
     <TaskPeek />
     <NewTaskModal />

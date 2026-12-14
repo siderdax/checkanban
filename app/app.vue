@@ -12,7 +12,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <UApp :locale="uiLocale" :toaster="{ position: 'bottom-right' }">
+  <UApp :locale="uiLocale" :toaster="{ position: 'bottom-right', ui: { viewport: 'bottom-22' } }">
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>

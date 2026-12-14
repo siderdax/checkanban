@@ -51,3 +51,26 @@ test('mobile: statuses stack on the board, the list shows three lines per task',
   const overflow = await page.getByTestId('tasks-table').evaluate(el => el.scrollWidth - el.clientWidth)
   expect(overflow).toBeLessThanOrEqual(0)
 })
+
+test('the agent button floats at the bottom right, clear of toasts, and opens the chat', async ({ page }) => {
+  await login(page)
+  for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(size)
+    const button = page.getByTestId('chat-fab')
+    const box = (await button.boundingBox())!
+    expect(size.width - (box.x + box.width)).toBe(24)
+    expect(size.height - (box.y + box.height)).toBe(24)
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await createTask(page, `버튼 ${Date.now()}`)
+  await page.waitForTimeout(800) // it slides in
+  const toast = (await page.locator('li[data-state="open"]').first().boundingBox())!
+  expect(toast.y + toast.height).toBeLessThanOrEqual((await page.getByTestId('chat-fab').boundingBox())!.y)
+  await page.screenshot({ path: 'test-results/agent-button.png' })
+
+  await page.getByTestId('chat-fab').click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await expect(page.getByTestId('chat-fab')).toBeHidden()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('chat-fab')).toBeVisible()
+})

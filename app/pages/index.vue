@@ -209,7 +209,7 @@ function addIn(laneKey: string, s: TaskStatus) {
 
     <template #body>
       <div class="h-full overflow-auto">
-        <div class="grid w-full grid-cols-1 gap-x-3 px-4 pb-6 max-wide:gap-y-2 sm:px-6 wide:min-w-[74rem] wide:snap-x wide:grid-cols-5">
+        <div class="grid w-full grid-cols-1 gap-x-3 px-4 pb-22 max-wide:gap-y-2 sm:px-6 wide:min-w-[74rem] wide:snap-x wide:grid-cols-5">
           <!-- column headers (below `wide` each cell has its own) -->
           <div
             v-for="s in TASK_STATUSES"
