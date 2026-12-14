@@ -8,7 +8,7 @@ const { open, sessionKey } = useChatPanel()
     side="right"
     title="에이전트"
     description="업무 관리 에이전트"
-    :ui="{ content: 'sm:max-w-2xl', header: 'min-h-12 py-2 sm:px-4', body: 'p-0 sm:p-0 flex flex-col min-h-0' }"
+    :ui="{ content: 'sm:max-w-2xl bg-default/73 dark:bg-elevated/76 [--glass-filter:blur(7.8px)_saturate(1.5)]', header: 'min-h-14 pt-5 pb-3 sm:px-5', body: 'p-0 sm:p-0 flex flex-col min-h-0' }"
   >
     <template #body>
       <ClientOnly>

@@ -1,15 +1,15 @@
 // The hairline that frames a piece of glass. On its own it goes on a control,
 // which sits on the chrome it belongs to rather than lifting off it
-const ring = 'ring ring-black/8 dark:ring-white/10'
+const ring = 'ring ring-black/8 dark:ring-white/12'
 // A surface that floats over body. `glass-material` carries the backdrop filter
 // and nothing else, so the fill, ring and shadow stay stock Tailwind and let
 // tailwind-merge resolve them against whatever each component already ships
 const content = `glass-material bg-(--glass-bg) ${ring} shadow-2xl`
 // The same hairline in border form, for a section ruled off inside a surface
-const border = 'border-black/8 dark:border-white/10'
+const border = 'border-black/8 dark:border-white/12'
 // Rules inside glass. `divide-default` is an opaque border colour, which reads
 // as painted on once there is a backdrop showing through behind it
-const divide = 'divide-black/8 dark:divide-white/8'
+const divide = 'divide-black/8 dark:divide-white/12'
 // A translucent overlay that fills the viewport. It hazes rather than frosts,
 // so it carries a blur of its own instead of the material's, and reads it from
 // a variable so turning transparency down clears it along with everything else
@@ -230,8 +230,7 @@ export default defineAppConfig({
       slots: {
         // A light dim with no blur: the page being worked on stays readable beside the panel
         overlay: 'bg-black/10 dark:bg-black/30',
-        content: [content, 'divide-none sm:shadow-2xl'],
-        body: 'content-scale'
+        content: [content, 'divide-none sm:shadow-2xl']
       },
       // The theme insets by 4, the floating sidebar this stands in for by 2,
       // so the gutter is restated per side. It has to be a compound variant:

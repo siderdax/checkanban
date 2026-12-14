@@ -21,7 +21,7 @@ function expand() {
     title="작업"
     description="작업 상세"
     :close="{ size: 'sm', 'data-testid': 'peek-close' } as any"
-    :ui="{ content: 'sm:max-w-3xl bg-default/73 dark:bg-elevated/76 [--glass-filter:blur(7.8px)_saturate(1.5)]', header: 'min-h-12 py-2 sm:px-4', wrapper: 'sr-only', close: 'static', body: 'p-5 sm:p-8' }"
+    :ui="{ content: 'sm:max-w-3xl bg-default/73 dark:bg-elevated/76 [--glass-filter:blur(7.8px)_saturate(1.5)]', header: 'min-h-12 py-2 sm:px-4', wrapper: 'sr-only', close: 'static', body: 'content-scale p-5 sm:p-8' }"
   >
     <template #actions>
       <div class="flex flex-1 items-center gap-1">
