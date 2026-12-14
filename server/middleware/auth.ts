@@ -21,7 +21,7 @@ export default defineEventHandler(async (event) => {
   if (header?.startsWith('Bearer ')) {
     const user = useRepository().verifyToken(header.slice(7).trim())
     if (!user) return deny(event, '유효하지 않은 토큰')
-    ;(event.context as { userId?: string }).userId = user.id
+    Object.assign(event.context, { userId: user.id, viaToken: true })
     return
   }
   if (isMcp) return deny(event, 'Bearer 토큰이 필요합니다.')

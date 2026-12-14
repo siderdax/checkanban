@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite'
-import { PROJECT_COLORS } from '../../shared/types'
+import { PROJECT_COLORS, type Notice, type NoticeKind } from '../../shared/types'
 import { addDays, dayKey, DEFAULT_TIMEZONE, diffDays, reportWeek } from '../../shared/dates'
 import { overlaps, shiftDue, taskSpan } from '../../shared/calendar'
 import { NO_PROJECT_CALENDAR, TASK_EVENT_PREFIX, type Calendar, type CalendarEvent } from '../../shared/utils/calendar-types'
@@ -24,7 +24,7 @@ import type { TaskCreateInput, TaskListQuery, TaskPatchInput } from '../../share
 
 type Row = Record<string, unknown>
 
-const SCHEMA_VERSION = 3
+const SCHEMA_VERSION = 4
 
 export function migrate(db: DatabaseSync) {
   const version = Number((db.prepare('PRAGMA user_version').get() as Row).user_version ?? 0)
@@ -122,6 +122,18 @@ export function migrate(db: DatabaseSync) {
       updated_at TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS events_user_range ON events(user_id, start, "end");
+
+    -- v4: what outside actors changed, for the toasts of open tabs
+    CREATE TABLE IF NOT EXISTS notices (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      title TEXT NOT NULL,
+      detail TEXT,
+      task_id TEXT,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS notices_user ON notices(user_id, id);
   `)
   // v3: the Notion link column is gone along with the import
   const columns = db.prepare('PRAGMA table_info(tasks)').all() as Row[]
@@ -799,6 +811,32 @@ export function createRepository(db: DatabaseSync, options: RepositoryOptions = 
     }
   }
 
+  // ---------------------------------------------------------------- notices
+
+  /** Kept for a day: long enough for a tab that was hidden to catch up */
+  function addNotice(userId: string, notice: { kind: NoticeKind, title: string, detail?: string | null, taskId?: string | null }) {
+    run('DELETE FROM notices WHERE created_at < ?', new Date(Date.now() - 86_400_000).toISOString())
+    run('INSERT INTO notices (user_id, kind, title, detail, task_id, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+      userId, notice.kind, notice.title, notice.detail ?? null, notice.taskId ?? null, nowIso())
+  }
+
+  /** The newest 50 after `id`, oldest first */
+  function noticesAfter(userId: string, id: number): Notice[] {
+    return all('SELECT * FROM notices WHERE user_id = ? AND id > ? ORDER BY id DESC LIMIT 50', userId, id)
+      .reverse()
+      .map(row => ({
+        id: Number(row.id),
+        kind: str(row.kind) as NoticeKind,
+        title: str(row.title),
+        detail: row.detail == null ? null : str(row.detail),
+        taskId: row.task_id == null ? null : str(row.task_id)
+      }))
+  }
+
+  function latestNoticeId(userId: string): number {
+    return Number(get('SELECT MAX(id) AS id FROM notices WHERE user_id = ?', userId)?.id ?? 0)
+  }
+
   return {
     timezone,
     today,
@@ -834,7 +872,10 @@ export function createRepository(db: DatabaseSync, options: RepositoryOptions = 
     deleteEvent,
     updateTaskFromEvent,
     stats,
-    exportAll
+    exportAll,
+    addNotice,
+    noticesAfter,
+    latestNoticeId
   }
 }
 

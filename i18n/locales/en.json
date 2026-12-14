@@ -311,5 +311,18 @@
     "more": "+{n} more",
     "moreShort": "+{n}",
     "yearLabel": "{year}"
+  },
+  "notice": {
+    "taskCreated": "New task",
+    "taskUpdated": "Updated",
+    "taskDeleted": "Deleted",
+    "worklogAdded": "Worklog added",
+    "projectCreated": "New project",
+    "projectUpdated": "Project updated",
+    "projectDeleted": "Project deleted",
+    "eventCreated": "New event",
+    "eventUpdated": "Event updated",
+    "eventDeleted": "Event deleted",
+    "many": "{count} changes"
   }
 }

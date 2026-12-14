@@ -7,6 +7,7 @@ import { taskSpan } from '../../shared/calendar'
 import { addDays, isDayKey } from '../../shared/dates'
 import { PROJECT_COLORS, STATUS_META, TASK_STATUSES, type Task } from '../../shared/types'
 import { NO_PROJECT_CALENDAR } from '../../shared/utils/calendar-types'
+import { announcing } from '../utils/notices'
 import type { Repository } from '../utils/repository'
 
 const day = z.string().refine(isDayKey, 'YYYY-MM-DD')
@@ -385,5 +386,6 @@ export function runOp(repo: Repository, userId: string, name: string, args: unkn
   const op = findOp(name)
   if (!op) throw new Error(`Unknown tool: ${name}`)
   const input = op.schema.parse(args ?? {})
-  return JSON.stringify(op.run(repo, userId, input as never))
+  // MCP and the agent are the callers: their changes are announced to open tabs
+  return JSON.stringify(op.run(announcing(repo), userId, input as never))
 }

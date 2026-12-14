@@ -1,3 +1,5 @@
+import type { Notice } from '#shared/types'
+
 // Changes made elsewhere (MCP, the agent, another tab) show up without a reload.
 // An open form and a drag come first: the refresh waits for them, and a task's own
 // window is never refetched, so what is saved last is what the person typed.
@@ -17,6 +19,7 @@ export function useLiveRefresh() {
   if (import.meta.server) return
 
   const { refreshAll } = useTaskActions()
+  const notify = useNoticeToasts()
   const holds = useState('live-hold', () => 0)
   const pointerDown = ref(false)
   const busy = computed(() => pointerDown.value || holds.value > 0)
@@ -27,6 +30,7 @@ export function useLiveRefresh() {
   let retry: ReturnType<typeof setTimeout> | undefined
   let stale = false
   let connected = false
+  let cursor: number | undefined // last notice seen
 
   function apply() {
     if (!stale || busy.value) return
@@ -56,13 +60,20 @@ export function useLiveRefresh() {
 
   function connect() {
     disconnect()
-    source = new EventSource('/api/changes')
+    source = new EventSource(cursor === undefined ? '/api/changes' : `/api/changes?after=${cursor}`)
     // Sent on every connection: after the first one, something may have been missed
-    source.addEventListener('ready', () => {
+    source.addEventListener('ready', (event) => {
+      cursor ??= Number(event.data)
       if (connected) schedule(SETTLE_MS)
       connected = true
     })
     source.addEventListener('change', () => schedule(SETTLE_MS))
+    source.addEventListener('notice', (event) => {
+      const notice = JSON.parse(event.data) as Notice
+      if (notice.id <= (cursor ?? 0)) return // the browser's own reconnect repeats the first URL
+      cursor = notice.id
+      notify(notice)
+    })
     source.onerror = () => {
       // The browser retries a dropped connection itself, but gives up on an error status (a redeploy's 502)
       if (source?.readyState === EventSource.CLOSED) retry = setTimeout(connect, RETRY_MS)

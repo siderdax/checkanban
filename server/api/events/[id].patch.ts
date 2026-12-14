@@ -7,7 +7,7 @@ export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')!
   const body = await readValid(event, eventSchema)
   if (body.id !== id) badRequest('id가 일치하지 않습니다.')
-  const repo = useRepository()
+  const repo = useWriter(event)
   const userId = getUserId(event)
   try {
     if (id.startsWith(TASK_EVENT_PREFIX)) return repo.updateTaskFromEvent(userId, body) ?? notFound()

@@ -33,15 +33,27 @@ function reads(page: Page) {
 }
 
 test('live: changes made outside show up on the board without a reload, and quiet stays quiet', async ({ page, request }) => {
+  // Only what happens once the stream is open gets announced
+  const connected = page.waitForResponse(response => response.url().endsWith('/api/changes'))
   await login(page)
+  await connected
   const call = await agent(page, request)
   const title = `라이브 ${Date.now()}`
-  await page.waitForLoadState('load')
 
   const task = await call('create_task', { title })
   await expect(page.getByTestId('cell-todo').getByTestId('task-card').filter({ hasText: title })).toBeVisible()
+  const toast = (text: string) => page.locator('li[data-state="open"]').filter({ hasText: title }).filter({ hasText: text })
+  await expect(toast('새 작업')).toBeVisible()
   await call('update_task', { id: task.id, status: 'review' })
   await expect(page.getByTestId('cell-review').getByTestId('task-card').filter({ hasText: title })).toBeVisible()
+  // The toast opens the task
+  await toast('리뷰 중').click()
+  await expect(page.getByTestId('task-detail')).toBeVisible()
+  // What the person does in the browser is not announced
+  await page.getByTestId('task-detail').getByTestId('status-done').click()
+  await page.waitForTimeout(2500)
+  await expect(toast('완료')).toHaveCount(0)
+  await page.keyboard.press('Escape')
 
   // Nothing changes, nothing is fetched: not even when the agent only reads
   await page.waitForTimeout(3000)

@@ -122,3 +122,15 @@ export interface CalendarData {
   /** Days with worklogs or activity */
   activeDays: string[]
 }
+
+export const NOTICE_KINDS = ['taskCreated', 'taskStatus', 'taskUpdated', 'taskDeleted', 'worklogAdded', 'projectCreated', 'projectUpdated', 'projectDeleted', 'eventCreated', 'eventUpdated', 'eventDeleted'] as const
+export type NoticeKind = typeof NOTICE_KINDS[number]
+
+/** Something changed by an outside actor, shown as a toast. `detail` is the new status for `taskStatus` */
+export interface Notice {
+  id: number
+  kind: NoticeKind
+  title: string
+  detail: string | null
+  taskId: string | null
+}

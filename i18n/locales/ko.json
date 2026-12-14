@@ -311,5 +311,18 @@
     "more": "+{n}개",
     "moreShort": "+{n}",
     "yearLabel": "{year}년"
+  },
+  "notice": {
+    "taskCreated": "새 작업",
+    "taskUpdated": "수정됨",
+    "taskDeleted": "삭제됨",
+    "worklogAdded": "작업 일지 추가",
+    "projectCreated": "새 프로젝트",
+    "projectUpdated": "프로젝트 수정",
+    "projectDeleted": "프로젝트 삭제",
+    "eventCreated": "새 일정",
+    "eventUpdated": "일정 수정",
+    "eventDeleted": "일정 삭제",
+    "many": "변경 {count}건"
   }
 }
