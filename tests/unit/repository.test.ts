@@ -76,6 +76,27 @@ describe('tasks', () => {
 })
 
 describe('reports', () => {
+  it('shows status and progress as they stood when the report day closed', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-07T10:00:00+09:00') })
+    const task = repo.createTask(userId, { title: 'history', projectId: null, status: 'doing' })
+    repo.updateTask(userId, task.id, { progress: 60 })
+    vi.setSystemTime(new Date('2026-12-08T10:00:00+09:00'))
+    repo.updateTask(userId, task.id, { status: 'review', progress: 80 })
+    vi.setSystemTime(new Date('2026-12-09T10:00:00+09:00'))
+    repo.updateTask(userId, task.id, { status: 'done' })
+    vi.useRealTimers()
+
+    const on = (day: string) => repo.dailyReport(userId, day).groups[0]!.tasks[0]!.task
+    expect(on('2026-12-07')).toMatchObject({ status: 'doing', progress: 60, completedAt: null })
+    expect(on('2026-12-08')).toMatchObject({ status: 'review', progress: 80, completedAt: null })
+    expect(on('2026-12-09')).toMatchObject({ status: 'done', progress: 100 })
+
+    const weekly = repo.weeklyReport(userId, '2026-12-08').groups[0]!.tasks[0]!
+    expect(weekly.task).toMatchObject({ status: 'done', progress: 100 })
+    expect(weekly.states['2026-12-07']).toEqual({ status: 'doing', progress: 60 })
+    expect(weekly.states['2026-12-08']).toEqual({ status: 'review', progress: 80 })
+  })
+
   it('groups worklogs and activities by project for a day and the Fri–Thu week', () => {
     const p = repo.createProject(userId, { name: 'P1' })
     const task = repo.createTask(userId, { title: 'Work', projectId: p.id })

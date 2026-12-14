@@ -79,8 +79,13 @@ export interface TaskDetail extends Task {
   activities: Activity[]
 }
 
+export type TaskState = Pick<Task, 'status' | 'progress'>
+
 export interface ReportTask {
+  /** status and progress as of the close of the report's last day, not as of now */
   task: Task
+  /** the same, per day that has entries (weekly day view) */
+  states: Record<string, TaskState>
   worklogs: Worklog[]
   activities: Activity[]
 }

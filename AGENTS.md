@@ -5,4 +5,5 @@
 - 업무 도구는 `server/lib/ops.ts` 한 곳에 정의 → LangGraph 에이전트와 `/mcp`가 공유
 - 주간 = 지난주 금요일 ~ 이번 주 목요일 (`shared/dates.ts` `reportWeek`)
 - 보고일 하루 = 전날 16:00 ~ 당일 16:00 (`reportDay`, 일지·활동·일간/주간). 캘린더·마감일은 0시 기준
+- 일간/주간의 상태·진행률은 그 보고일 마감 시점 값 (활동 이력에서 역산, 지금 값 아님)
 - 변경 후 `pnpm typecheck && pnpm test && pnpm test:e2e`

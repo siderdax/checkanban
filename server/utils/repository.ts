@@ -16,6 +16,7 @@ import type {
   ReportTask,
   Task,
   TaskDetail,
+  TaskState,
   TaskStatus,
   WeeklyReport,
   Worklog
@@ -618,6 +619,16 @@ export function createRepository(db: DatabaseSync, options: RepositoryOptions = 
 
   // ---------------------------------------------------------------- reports
 
+  /** Status and progress when report day `day` closed: the first change after it still holds the old value. */
+  function stateAt(task: Task, changes: Activity[], day: string): TaskState {
+    const status = changes.find(a => a.kind === 'status' && a.day > day)
+    const progress = changes.find(a => a.kind === 'progress' && a.day > day)
+    return {
+      status: status?.fromValue ? status.fromValue as TaskStatus : task.status,
+      progress: !progress ? task.progress : progress.fromValue == null ? null : Number(progress.fromValue)
+    }
+  }
+
   function buildReport(userId: string, start: string, end: string) {
     const worklogs = all('SELECT * FROM worklogs WHERE user_id = ? AND date BETWEEN ? AND ? ORDER BY date, created_at', userId, start, end).map(toWorklog)
     const activities = all('SELECT * FROM activities WHERE user_id = ? AND day BETWEEN ? AND ? ORDER BY created_at', userId, start, end).map(toActivity)
@@ -626,10 +637,21 @@ export function createRepository(db: DatabaseSync, options: RepositoryOptions = 
     const tasks = new Map<string, ReportTask>()
     for (const taskId of taskIds) {
       const row = get(`SELECT ${TASK_COLUMNS} FROM tasks t WHERE t.id = ?`, taskId)
-      if (row) tasks.set(taskId, { task: toTask(row), worklogs: [], activities: [] })
+      if (row) tasks.set(taskId, { task: toTask(row), states: {}, worklogs: [], activities: [] })
     }
     for (const worklog of worklogs) tasks.get(worklog.taskId)?.worklogs.push(worklog)
     for (const activity of activities) tasks.get(activity.taskId)?.activities.push(activity)
+
+    const changes = all(`SELECT * FROM activities WHERE user_id = ? AND kind IN ('status', 'progress') AND day > ?
+      ORDER BY day, created_at, rowid`, userId, start).map(toActivity)
+    for (const [taskId, item] of tasks) {
+      const own = changes.filter(a => a.taskId === taskId)
+      for (const day of [...item.worklogs.map(w => w.date), ...item.activities.map(a => a.day)]) {
+        item.states[day] ??= stateAt(item.task, own, day)
+      }
+      const state = stateAt(item.task, own, end)
+      item.task = { ...item.task, ...state, completedAt: state.status === 'done' ? item.task.completedAt : null }
+    }
 
     const projects = listProjects(userId)
     const byProject = new Map<string | null, ReportProjectGroup>()
