@@ -364,7 +364,9 @@ export function createRepository(db: DatabaseSync, options: RepositoryOptions = 
   function verifyToken(token: string): AuthUser | null {
     const row = get('SELECT * FROM api_tokens WHERE token_hash = ?', hashToken(token))
     if (!row) return null
-    run('UPDATE api_tokens SET last_used_at = ? WHERE id = ?', nowIso(), str(row.id))
+    // Once a minute at most: every write wakes the open tabs (/api/changes)
+    run('UPDATE api_tokens SET last_used_at = ? WHERE id = ? AND (last_used_at IS NULL OR last_used_at < ?)',
+      nowIso(), str(row.id), new Date(Date.now() - 60_000).toISOString())
     return getUser(str(row.user_id))
   }
 

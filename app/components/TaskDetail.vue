@@ -21,10 +21,12 @@ const body = ref('')
 const progress = ref<number>(0)
 const bodyReady = ref(false)
 let lastSavedBody = ''
+let lastSavedTitle = ''
 
 watch(() => task.value?.id, async () => {
   if (!task.value) return
   title.value = task.value.title
+  lastSavedTitle = task.value.title
   summary.value = task.value.summary
   progress.value = task.value.progress ?? 0
   bodyReady.value = false
@@ -50,7 +52,10 @@ async function save(patch: TaskPatchInput) {
 }
 
 function saveTitle() {
-  if (task.value && title.value.trim() !== task.value.title) save({ title: title.value.trim() })
+  const next = title.value.trim()
+  if (!task.value || next === lastSavedTitle) return
+  lastSavedTitle = next
+  save({ title: next })
 }
 
 watchDebounced(summary, (value) => {

@@ -10,6 +10,7 @@ const route = useRoute()
 const { openNewTask, openTask } = useTaskActions()
 const { openChat, open: chatOpen } = useChatPanel()
 const { projectOf } = useProjects()
+useLiveRefresh()
 
 const close = () => { open.value = false }
 

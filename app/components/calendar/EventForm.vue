@@ -44,6 +44,8 @@ function onEnter(event: KeyboardEvent) {
 
 const { calendars } = useCalendarEvents()
 
+useLiveHold()
+
 // The form only mounts while its popover is open, so it is what tells
 // `useEventEditor` the event still has somewhere to be edited
 if (props.event) {

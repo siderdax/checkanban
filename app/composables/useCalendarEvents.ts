@@ -39,7 +39,8 @@ const _useCalendarEvents = () => {
   const { data: calendars } = useFetch<Calendar[]>('/api/calendars', {
     key: 'calendars',
     default: () => [],
-    getCachedData: (key, nuxtApp) => nuxtApp.payload.data[key] ?? nuxtApp.static.data[key]
+    // A refresh has to reach the server: a project made elsewhere is a new calendar
+    getCachedData: (key, nuxtApp, ctx) => ctx.cause.startsWith('refresh') ? undefined : nuxtApp.payload.data[key] ?? nuxtApp.static.data[key]
   })
 
   const hiddenCalendars = useCookie<string[]>('hidden-calendars', { default: () => [] })

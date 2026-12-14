@@ -3,7 +3,7 @@ import type { TaskDetail, TaskStatus } from '#shared/types'
 
 export interface NewTaskDefaults { status?: TaskStatus, projectId?: string | null, dueDate?: string | null }
 
-export const LIST_KEYS = ['board', 'tasks-list', 'search-tasks', 'projects', 'daily', 'weekly', 'stats', 'active-days', 'calendar']
+export const LIST_KEYS = ['board', 'tasks-list', 'search-tasks', 'projects', 'daily', 'weekly', 'stats', 'active-days', 'calendar', 'calendars', 'quick-worklog-tasks']
 
 /** Global UI state: task peek, new-task modal, chat — plus task mutations that refresh all views. */
 export function useTaskActions() {
