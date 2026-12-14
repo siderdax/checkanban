@@ -111,3 +111,14 @@ export interface ApiToken {
   createdAt: string
   lastUsedAt: string | null
 }
+
+export interface CalendarData {
+  start: string
+  end: string
+  /** Tasks whose span (created day → due day) touches the range */
+  tasks: Task[]
+  /** Open tasks without a due date */
+  undated: Task[]
+  /** Days with worklogs or activity */
+  activeDays: string[]
+}

@@ -42,6 +42,7 @@ mcp_servers:
 | `add_worklog` | 그날 한 일 기록 |
 | `daily_report` | 날짜별 진행 작업 |
 | `weekly_report` | 지난주 금 ~ 이번 주 목 |
+| `schedule` | 기간 내 일정(생성일 → 마감일), 기본 오늘부터 14일 |
 | `list_projects` / `create_project` | 프로젝트 |
 
 ## REST

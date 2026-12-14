@@ -16,6 +16,7 @@ const links = computed<NavigationMenuItem[][]>(() => [[
   { label: '목록', icon: 'i-lucide-table-2', to: '/tasks', onSelect: close },
   { label: '일간', icon: 'i-lucide-calendar-check', to: '/daily', onSelect: close },
   { label: '주간', icon: 'i-lucide-calendar-range', to: '/weekly', onSelect: close },
+  { label: '캘린더', icon: 'i-lucide-calendar-days', to: '/calendar', onSelect: close },
   { label: '프로젝트', icon: 'i-lucide-folder-kanban', to: '/projects', onSelect: close }
 ], [
   { label: '에이전트', icon: 'i-lucide-bot', onSelect: () => { close(); openChat() } },
@@ -62,6 +63,7 @@ defineShortcuts({
   'g-l': () => navigateTo('/tasks'),
   'g-d': () => navigateTo('/daily'),
   'g-w': () => navigateTo('/weekly'),
+  'g-c': () => navigateTo('/calendar'),
   'g-p': () => navigateTo('/projects')
 })
 

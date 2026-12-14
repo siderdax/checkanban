@@ -3,7 +3,8 @@
  * Each op is a plain function over the repository so any agent runtime (e.g. Hermes) gets the same tools.
  */
 import { z } from 'zod'
-import { isDayKey } from '../../shared/dates'
+import { taskSpan } from '../../shared/calendar'
+import { addDays, isDayKey } from '../../shared/dates'
 import { PROJECT_COLORS, STATUS_META, TASK_STATUSES, type Task } from '../../shared/types'
 import type { Repository } from '../utils/repository'
 
@@ -165,6 +166,32 @@ export const ops = [
     readOnly: true,
     schema: z.object({ date: day.optional().describe('기준일, 기본 오늘') }),
     run: (repo, userId, input) => repo.weeklyReport(userId, input.date ?? repo.today())
+  }),
+
+  defineOp({
+    name: 'schedule',
+    description: '일정(캘린더). 기간에 걸친 작업을 생성일~마감일 범위로 가져온다. 기본은 오늘부터 14일. 마감일 없는 미완료 작업 수도 함께 준다.',
+    readOnly: true,
+    schema: z.object({
+      start: day.optional().describe('시작일, 기본 오늘'),
+      end: day.optional().describe('종료일, 기본 시작일+13일'),
+      includeDone: z.boolean().optional().default(false)
+    }),
+    run: (repo, userId, input) => {
+      const start = input.start ?? repo.today()
+      const end = input.end ?? addDays(start, 13)
+      if (end < start) throw new Error('종료일이 시작일보다 빠릅니다.')
+      const names = projectNames(repo, userId)
+      const { tasks, undated } = repo.calendar(userId, start, end)
+      return {
+        start,
+        end,
+        tasks: tasks
+          .filter(task => input.includeDone || task.status !== 'done')
+          .map(task => ({ ...brief(task, task.projectId ? names.get(task.projectId) : null), span: taskSpan(task, repo.timezone) })),
+        undatedOpenCount: undated.length
+      }
+    }
   }),
 
   defineOp({

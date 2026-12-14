@@ -15,7 +15,7 @@ watch(newTaskOpen, (open) => {
   title.value = ''
   status.value = newTaskDefaults.value.status ?? 'todo'
   projectId.value = newTaskDefaults.value.projectId ?? null
-  dueDate.value = null
+  dueDate.value = newTaskDefaults.value.dueDate ?? null
 })
 
 async function submit(openAfter = false) {

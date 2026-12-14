@@ -1,13 +1,15 @@
 import type { TaskCreateInput, TaskPatchInput } from '#shared/schemas'
 import type { TaskDetail, TaskStatus } from '#shared/types'
 
-export const LIST_KEYS = ['board', 'tasks-list', 'search-tasks', 'projects', 'daily', 'weekly', 'stats', 'active-days']
+export interface NewTaskDefaults { status?: TaskStatus, projectId?: string | null, dueDate?: string | null }
+
+export const LIST_KEYS = ['board', 'tasks-list', 'search-tasks', 'projects', 'daily', 'weekly', 'stats', 'active-days', 'calendar']
 
 /** Global UI state: task peek, new-task modal, chat — plus task mutations that refresh all views. */
 export function useTaskActions() {
   const peekId = useState<string | null>('peek-task', () => null)
   const newTaskOpen = useState('new-task-open', () => false)
-  const newTaskDefaults = useState<{ status?: TaskStatus, projectId?: string | null }>('new-task-defaults', () => ({}))
+  const newTaskDefaults = useState<NewTaskDefaults>('new-task-defaults', () => ({}))
   const toast = useToast()
 
   function openTask(id: string) {
@@ -18,7 +20,7 @@ export function useTaskActions() {
     peekId.value = null
   }
 
-  function openNewTask(defaults: { status?: TaskStatus, projectId?: string | null } = {}) {
+  function openNewTask(defaults: NewTaskDefaults = {}) {
     newTaskDefaults.value = defaults
     newTaskOpen.value = true
   }

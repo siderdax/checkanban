@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite'
 import { addDays, dayKey, DEFAULT_TIMEZONE, reportWeek } from '../../shared/dates'
+import { overlaps, taskSpan } from '../../shared/calendar'
 import type {
   Activity,
   ActivityKind,
@@ -602,6 +603,25 @@ export function createRepository(db: DatabaseSync, options: RepositoryOptions = 
     return { start, end, days, ...buildReport(userId, start, end) }
   }
 
+  /** Tasks whose span (created day → due day) touches [start, end], plus open tasks with no due date. */
+  function calendar(userId: string, start: string, end: string) {
+    const scheduled = all(`
+      SELECT ${TASK_COLUMNS} FROM tasks t
+      WHERE t.user_id = ? AND t.due_date IS NOT NULL AND COALESCE(t.due_end_date, t.due_date) >= ?
+      ORDER BY t.due_date, t.sort_order
+    `, userId, start).map(row => toTask(row))
+      .filter((task) => {
+        const span = taskSpan(task, timezone)
+        return span != null && overlaps(span, start, end)
+      })
+    const undated = all(`
+      SELECT ${TASK_COLUMNS} FROM tasks t
+      WHERE t.user_id = ? AND t.due_date IS NULL AND t.status != 'done'
+      ORDER BY t.sort_order, t.updated_at DESC
+    `, userId).map(row => toTask(row))
+    return { start, end, tasks: scheduled, undated, activeDays: activeDays(userId, start, end) }
+  }
+
   /** Days in [start, end] that have any worklog or activity — for calendar dots. */
   function activeDays(userId: string, start: string, end: string): string[] {
     return all(`
@@ -694,6 +714,7 @@ export function createRepository(db: DatabaseSync, options: RepositoryOptions = 
     dailyReport,
     weeklyReport,
     activeDays,
+    calendar,
     stats,
     importTask,
     exportAll

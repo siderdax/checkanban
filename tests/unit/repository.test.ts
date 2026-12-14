@@ -109,3 +109,25 @@ describe('ops (agent / MCP tools)', () => {
     expect(() => runOp(repo, userId, 'nope', {})).toThrow(/Unknown tool/)
   })
 })
+
+describe('calendar', () => {
+  it('returns tasks whose created → due span touches the range, and undated open tasks', () => {
+    const today = repo.today()
+    const far = repo.createTask(userId, { title: 'far', projectId: null, dueDate: '2099-01-10' })
+    const near = repo.createTask(userId, { title: 'near', projectId: null, dueDate: today })
+    repo.createTask(userId, { title: 'undated', projectId: null })
+
+    // A range in the middle of `far`'s span (today → 2099-01-10) still includes it
+    const middle = repo.calendar(userId, '2050-01-01', '2050-01-31')
+    expect(middle.tasks.map(t => t.title)).toEqual(['far'])
+    expect(middle.undated.map(t => t.title)).toEqual(['undated'])
+
+    const now = repo.calendar(userId, today, today)
+    expect(now.tasks.map(t => t.id).sort()).toEqual([far.id, near.id].sort())
+
+    const schedule = JSON.parse(runOp(repo, userId, 'schedule', { start: today, end: today }))
+    expect(schedule.tasks).toHaveLength(2)
+    expect(schedule.tasks[0].span).toEqual({ start: today, end: today })
+    expect(schedule.undatedOpenCount).toBe(1)
+  })
+})
