@@ -3,6 +3,8 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
   modules: ['@nuxt/ui', '@vueuse/nuxt', 'nuxt-auth-utils'],
   css: ['~/assets/css/main.css'],
+  // Calendar prev/next slides (see main.css ::view-transition rules)
+  experimental: { viewTransition: true },
   colorMode: {
     preference: 'system',
     fallback: 'light'
@@ -16,13 +18,13 @@ export default defineNuxtConfig({
     // Mock login until a real provider is wired in. Set AUTH_MOCK=0 to disable.
     authMock: process.env.AUTH_MOCK !== '0',
     public: {
-      appName: 'Checkanban',
+      appName: 'Chickanban',
       timezone: process.env.APP_TIMEZONE || 'Asia/Seoul'
     }
   },
   app: {
     head: {
-      title: 'Checkanban',
+      title: 'Chickanban',
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' }
       ],

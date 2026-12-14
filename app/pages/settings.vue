@@ -2,7 +2,7 @@
 const { primary, mode } = useTheme()
 import type { ApiToken } from '#shared/types'
 
-useHead({ title: '설정 · Checkanban' })
+useHead({ title: '설정 · Chickanban' })
 
 const toast = useToast()
 const { data: tokens, refresh } = useFetch<ApiToken[]>('/api/tokens', { default: () => [] })
@@ -29,7 +29,7 @@ async function copy(text: string) {
 
 const mcpConfig = computed(() => JSON.stringify({
   mcpServers: {
-    checkanban: {
+    chickanban: {
       url: `${origin.value}/mcp`,
       headers: { Authorization: `Bearer ${created.value ?? '<token>'}` }
     }

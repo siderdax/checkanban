@@ -4,7 +4,7 @@ import type { DraggableEvent } from 'vue-draggable-plus'
 import { addDays } from '#shared/dates'
 import { STATUS_META, TASK_STATUSES, type Project, type Task, type TaskStatus } from '#shared/types'
 
-useHead({ title: '보드 · Checkanban' })
+useHead({ title: '보드 · Chickanban' })
 
 const today = useToday()
 const { projects, projectOf } = useProjects()

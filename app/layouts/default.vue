@@ -57,7 +57,8 @@ const groups = computed<CommandPaletteGroup<CommandPaletteItem>[]>(() => [{
 }])
 
 defineShortcuts({
-  'n': () => openNewTask(),
+  // On the calendar `n` drafts an event instead (useCalendar)
+  'n': () => { if (!route.path.startsWith('/calendar')) openNewTask() },
   'a': () => { chatOpen.value = !chatOpen.value },
   'g-b': () => navigateTo('/'),
   'g-l': () => navigateTo('/tasks'),
@@ -86,7 +87,7 @@ watch(() => route.fullPath, close)
       <template #header="{ collapsed }">
         <NuxtLink to="/" class="flex items-center gap-2 px-1" @click="close">
           <img src="/favicon.svg" alt="" class="size-7 shrink-0 rounded-md">
-          <span v-if="!collapsed" class="truncate text-sm font-extrabold">Checkanban</span>
+          <span v-if="!collapsed" class="truncate text-sm font-extrabold">Chickanban</span>
         </NuxtLink>
       </template>
 

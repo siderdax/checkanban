@@ -30,6 +30,22 @@
   --text-2xl--line-height: calc(2.25 / 1.875);
 }
 
+/* The calendar keeps the template's own type scale */
+.content-scale.type-default {
+  --text-xs: 0.75rem;
+  --text-xs--line-height: calc(1 / 0.75);
+  --text-sm: 0.875rem;
+  --text-sm--line-height: calc(1.25 / 0.875);
+  --text-base: 1rem;
+  --text-base--line-height: calc(1.5 / 1);
+  --text-lg: 1.125rem;
+  --text-lg--line-height: calc(1.75 / 1.125);
+  --text-xl: 1.25rem;
+  --text-xl--line-height: calc(1.75 / 1.25);
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: calc(2 / 1.5);
+}
+
 html {
   font-family: var(--font-sans);
   -webkit-tap-highlight-color: transparent;
@@ -97,3 +113,178 @@ button:not(:disabled),
 .markdown-body pre code { background: transparent; padding: 0; }
 .markdown-body table { width: 100%; border-collapse: collapse; }
 .markdown-body th, .markdown-body td { border: 1px solid var(--ui-border); padding: 0.4rem 0.6rem; text-align: left; }
+
+/* ---- Design system from the Nuxt UI calendar template (glass material, controls, view transitions) ---- */
+
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* Selected text carries the accent instead of the browser's own blue, light
+     enough that the text keeps its colour through it */
+  ::selection {
+    background-color: color-mix(in oklab, var(--ui-primary) 20%, transparent);
+  }
+}
+
+/* Unlayered, which is what lets `--ui-radius` land: Nuxt UI declares it in the
+   theme layer, and a layered override only wins from a later layer, which
+   `base` is not from inside a component's own stylesheet. Unlayered beats
+   every layer, so the tokens below are the ones that apply */
+
+/* The glass anything floating is cut from. Blurred and pushed in saturation so
+   colour survives the blur, over a fill light enough to keep whatever it
+   covers legible. Dark glass brightens what is behind it rather than dimming
+   it, the way a lit pane over a dark room does */
+:root {
+  /* Every `rounded-*` utility resolves to `calc(var(--ui-radius) * n)`, so this
+     one value rounds every surface at once: `rounded-md` lands at 12px for the
+     popovers, `rounded-lg` at 16px for the modal and the sidebar */
+  --ui-radius: 0.5rem;
+
+  --glass-bg: rgb(255 255 255 / 0.42);
+  --glass-blur: 24px;
+  --glass-saturate: 180%;
+  --glass-brightness: 105%;
+  --glass-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
+
+  /* The scrim hazes where the surfaces over it frost. A variable rather than
+     `backdrop-blur-sm` so it clears with the rest of the material below */
+  --overlay-blur: 8px;
+
+  /* A control standing on glass. The `bg-elevated` its variants would
+     otherwise resolve to is opaque, and covers the pane it sits on */
+  --control-bg: rgb(0 0 0 / 0.05);
+  --control-bg-hover: rgb(0 0 0 / 0.09);
+
+  /* Saturday and Sunday, set a shade apart so the week reads at a glance. The
+     glass bars over the grid wear it too, or the stripe would show through
+     them blurred rather than run on through them */
+  --weekend-bg: rgb(0 0 0 / 0.025);
+
+  /* A control floating on the chrome as its own drop of glass, the way the
+     iOS toolbar draws them. Lit along its top edge and set off by a soft
+     shadow, so it reads as raised where `--control-bg` reads as painted on */
+  --glass-control-bg: rgb(255 255 255 / 0.6);
+  --glass-control-bg-hover: rgb(255 255 255 / 0.85);
+  --glass-control-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 -1px 0 rgb(0 0 0 / 0.03), 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 2px 10px rgb(0 0 0 / 0.08);
+}
+
+.dark {
+  --glass-bg: rgb(28 28 30 / 0.55);
+  --glass-blur: 28px;
+  --glass-saturate: 150%;
+  --glass-brightness: 110%;
+
+  --control-bg: rgb(255 255 255 / 0.06);
+  --control-bg-hover: rgb(255 255 255 / 0.10);
+
+  /* Darker rather than lighter: white over the near-black page reads as gray */
+  --weekend-bg: rgb(0 0 0 / 0.12);
+
+  --glass-control-bg: rgb(255 255 255 / 0.08);
+  --glass-control-bg-hover: rgb(255 255 255 / 0.14);
+  --glass-control-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 0 0 0.5px rgb(255 255 255 / 0.08), 0 4px 16px rgb(0 0 0 / 0.4);
+}
+
+/* Frosted over to fully solid */
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  .dark {
+    --glass-bg: var(--ui-bg);
+    --glass-blur: 0px;
+    --overlay-blur: 0px;
+    --glass-control-bg: var(--ui-bg-elevated);
+    --glass-control-bg-hover: var(--ui-bg-accented);
+  }
+}
+
+/* Only the material, no fill or shadow of its own, so it drops on top of a
+   Nuxt UI component without colliding with the ring and shadow it ships */
+@utility glass-material {
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+}
+
+/* The light and shadow of `--glass-control-bg`, apart from the fill so the
+   fill can still change on hover through a color utility */
+@utility glass-control {
+  box-shadow: var(--glass-control-shadow);
+}
+
+/* Slide the calendar grid on prev/next navigation, driven by the
+   `data-nav-direction` attribute set in `useCalendar` */
+::view-transition-old(calendar),
+::view-transition-new(calendar) {
+  animation-duration: 200ms;
+  animation-timing-function: ease;
+}
+
+html[data-nav-direction='right']::view-transition-old(calendar) {
+  animation-name: calendar-out-start;
+}
+
+html[data-nav-direction='right']::view-transition-new(calendar) {
+  animation-name: calendar-in-end;
+}
+
+html[data-nav-direction='left']::view-transition-old(calendar) {
+  animation-name: calendar-out-end;
+}
+
+html[data-nav-direction='left']::view-transition-new(calendar) {
+  animation-name: calendar-in-start;
+}
+
+/* The blurred chrome rides along in the transition overlay so it keeps
+   blurring the sliding grid instead of being painted over by it, and swaps
+   outright the way it does outside a transition */
+::view-transition-old(header),
+::view-transition-old(weekdays) {
+  animation: none;
+  opacity: 0;
+}
+
+::view-transition-new(header),
+::view-transition-new(weekdays) {
+  animation: none;
+  opacity: 1;
+}
+
+@keyframes calendar-out-start {
+  to {
+    opacity: 0;
+    transform: translateX(-2rem);
+  }
+}
+
+@keyframes calendar-in-end {
+  from {
+    opacity: 0;
+    transform: translateX(2rem);
+  }
+}
+
+@keyframes calendar-out-end {
+  to {
+    opacity: 0;
+    transform: translateX(2rem);
+  }
+}
+
+@keyframes calendar-in-start {
+  from {
+    opacity: 0;
+    transform: translateX(-2rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

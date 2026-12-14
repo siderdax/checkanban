@@ -1,4 +1,4 @@
-# Checkanban
+# Chickanban
 
 - Nuxt 4 + Nuxt UI 4 (Dashboard 컴포넌트) + Tailwind CSS 4, 한국어 UI
 - UI 문구는 최소로. 설명 문장 대신 아이콘·배지·빈 상태 한 줄

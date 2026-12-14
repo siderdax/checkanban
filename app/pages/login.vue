@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'auth' })
-useHead({ title: '로그인 · Checkanban' })
+useHead({ title: '로그인 · Chickanban' })
 
 const route = useRoute()
 const { fetch: refreshSession } = useUserSession()
@@ -25,7 +25,7 @@ async function login() {
 <template>
   <div class="flex flex-col items-center gap-6 text-center">
     <img src="/favicon.svg" alt="" class="size-14 rounded-xl">
-    <h1 class="text-2xl font-extrabold">Checkanban</h1>
+    <h1 class="text-2xl font-extrabold">Chickanban</h1>
     <UButton label="로그인" size="lg" block :loading="loading" data-testid="mock-login" @click="login" />
     <UBadge label="목업 계정" color="neutral" variant="subtle" size="sm" />
   </div>

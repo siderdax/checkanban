@@ -2,7 +2,7 @@
 import { addDays, isDayKey, longDay } from '#shared/dates'
 import type { DailyReport } from '#shared/types'
 
-useHead({ title: '일간 · Checkanban' })
+useHead({ title: '일간 · Chickanban' })
 
 const route = useRoute()
 const router = useRouter()

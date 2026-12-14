@@ -1,7 +1,8 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite'
-import { addDays, dayKey, DEFAULT_TIMEZONE, reportWeek } from '../../shared/dates'
-import { overlaps, taskSpan } from '../../shared/calendar'
+import { addDays, dayKey, DEFAULT_TIMEZONE, diffDays, reportWeek } from '../../shared/dates'
+import { overlaps, shiftDue, taskSpan } from '../../shared/calendar'
+import { NO_PROJECT_CALENDAR, TASK_EVENT_PREFIX, type Calendar, type CalendarEvent } from '../../shared/utils/calendar-types'
 import type {
   Activity,
   ActivityKind,
@@ -22,7 +23,7 @@ import type { TaskCreateInput, TaskListQuery, TaskPatchInput } from '../../share
 
 type Row = Record<string, unknown>
 
-const SCHEMA_VERSION = 1
+const SCHEMA_VERSION = 2
 
 export function migrate(db: DatabaseSync) {
   const version = Number((db.prepare('PRAGMA user_version').get() as Row).user_version ?? 0)
@@ -107,6 +108,21 @@ export function migrate(db: DatabaseSync) {
       created_at TEXT NOT NULL,
       last_used_at TEXT
     );
+
+    -- Calendar events (meetings etc.). Datetimes are floating local YYYY-MM-DDTHH:mm:ss.
+    CREATE TABLE IF NOT EXISTS events (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      calendar_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      description TEXT,
+      start TEXT NOT NULL,
+      "end" TEXT NOT NULL,
+      all_day INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS events_user_range ON events(user_id, start, "end");
   `)
   db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`)
 }
@@ -622,6 +638,102 @@ export function createRepository(db: DatabaseSync, options: RepositoryOptions = 
     return { start, end, tasks: scheduled, undated, activeDays: activeDays(userId, start, end) }
   }
 
+  // ---------------------------------------------------------------- calendar events
+
+  function calendars(userId: string): Calendar[] {
+    return [
+      ...listProjects(userId).map(project => ({ id: project.id, name: project.name, color: project.color })),
+      { id: NO_PROJECT_CALENDAR, name: '일반', color: 'neutral' as const }
+    ]
+  }
+
+  function calendarExists(userId: string, calendarId: string) {
+    return calendarId === NO_PROJECT_CALENDAR || getProject(userId, calendarId) != null
+  }
+
+  function toEvent(row: Row): CalendarEvent {
+    return {
+      id: str(row.id),
+      calendarId: str(row.calendar_id),
+      title: str(row.title),
+      ...(row.description ? { description: str(row.description) } : {}),
+      start: str(row.start),
+      end: str(row.end),
+      allDay: Boolean(row.all_day)
+    }
+  }
+
+  /** A task as an all-day event from its creation day to its due day (end exclusive). */
+  function taskEvent(task: Task): CalendarEvent | null {
+    const span = taskSpan(task, timezone)
+    if (!span) return null
+    return {
+      id: `${TASK_EVENT_PREFIX}${task.id}`,
+      calendarId: task.projectId ?? NO_PROJECT_CALENDAR,
+      title: task.title || '(제목 없음)',
+      start: `${span.start}T00:00:00`,
+      end: `${addDays(span.end, 1)}T00:00:00`,
+      allDay: true,
+      taskId: task.id,
+      status: task.status
+    }
+  }
+
+  /** Events and task spans overlapping [start, end) (floating local datetimes). */
+  function listEvents(userId: string, start: string, end: string, options: { includeDone?: boolean } = {}): CalendarEvent[] {
+    const events = all('SELECT * FROM events WHERE user_id = ? AND start < ? AND "end" > ? ORDER BY start', userId, end, start).map(toEvent)
+    const lastDay = end.slice(11) === '00:00:00' ? addDays(end.slice(0, 10), -1) : end.slice(0, 10)
+    const tasks = calendar(userId, start.slice(0, 10), lastDay).tasks
+      .filter(task => options.includeDone || task.status !== 'done')
+      .flatMap(task => taskEvent(task) ?? [])
+    return [...events, ...tasks]
+  }
+
+  function getEvent(userId: string, id: string): CalendarEvent | null {
+    const row = get('SELECT * FROM events WHERE id = ? AND user_id = ?', id, userId)
+    return row ? toEvent(row) : null
+  }
+
+  /** Create or replace a plain event (PATCH upserts, so offline replays are idempotent). */
+  function upsertEvent(userId: string, event: CalendarEvent): CalendarEvent {
+    if (event.id.startsWith(TASK_EVENT_PREFIX)) throw new Error('task events are updated through the task')
+    if (!calendarExists(userId, event.calendarId)) throw new Error('알 수 없는 캘린더입니다.')
+    const owner = get('SELECT user_id FROM events WHERE id = ?', event.id)
+    if (owner && owner.user_id !== userId) throw new Error('알 수 없는 일정입니다.')
+    const at = new Date().toISOString()
+    run(`INSERT INTO events (id, user_id, calendar_id, title, description, start, "end", all_day, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET calendar_id = excluded.calendar_id, title = excluded.title,
+        description = excluded.description, start = excluded.start, "end" = excluded."end",
+        all_day = excluded.all_day, updated_at = excluded.updated_at`,
+    event.id, userId, event.calendarId, event.title, event.description ?? null, event.start, event.end,
+    event.allDay ? 1 : 0, at, at)
+    return getEvent(userId, event.id)!
+  }
+
+  function deleteEvent(userId: string, id: string): boolean {
+    return Number(run('DELETE FROM events WHERE id = ? AND user_id = ?', id, userId).changes) > 0
+  }
+
+  /**
+   * A task event moved, renamed or recoloured on the calendar: its end sets the due day
+   * (a due range shifts as a whole), its calendar the project. The start stays the creation day.
+   */
+  function updateTaskFromEvent(userId: string, event: CalendarEvent): TaskDetail | null {
+    const taskId = event.id.slice(TASK_EVENT_PREFIX.length)
+    const task = getTask(userId, taskId)
+    if (!task) return null
+    const patch: TaskPatchInput = {}
+    const current = taskSpan(task, timezone)
+    const end = event.end.slice(11) === '00:00:00' ? addDays(event.end.slice(0, 10), -1) : event.end.slice(0, 10)
+    if (current && end !== current.end) Object.assign(patch, shiftDue(task, diffDays(current.end, end)))
+    if (!current) Object.assign(patch, { dueDate: end, dueEndDate: null })
+    if (event.title && event.title !== task.title && event.title !== '(제목 없음)') patch.title = event.title
+    const projectId = event.calendarId === NO_PROJECT_CALENDAR ? null : event.calendarId
+    if (projectId !== task.projectId && calendarExists(userId, event.calendarId)) patch.projectId = projectId
+    return Object.keys(patch).length ? updateTask(userId, taskId, patch) : task
+  }
+
   /** Days in [start, end] that have any worklog or activity — for calendar dots. */
   function activeDays(userId: string, start: string, end: string): string[] {
     return all(`
@@ -715,6 +827,12 @@ export function createRepository(db: DatabaseSync, options: RepositoryOptions = 
     weeklyReport,
     activeDays,
     calendar,
+    calendars,
+    listEvents,
+    getEvent,
+    upsertEvent,
+    deleteEvent,
+    updateTaskFromEvent,
     stats,
     importTask,
     exportAll

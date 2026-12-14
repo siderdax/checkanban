@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createRepository, migrate, type Repository } from '../../server/utils/repository'
 import { runOp } from '../../server/lib/ops'
+import { addDays } from '../../shared/dates'
 
 let repo: Repository
 let userId: string
@@ -129,5 +130,49 @@ describe('calendar', () => {
     expect(schedule.tasks).toHaveLength(2)
     expect(schedule.tasks[0].span).toEqual({ start: today, end: today })
     expect(schedule.undatedOpenCount).toBe(1)
+  })
+})
+
+describe('calendar events', () => {
+  it('stores plain events and draws tasks from creation to due day', () => {
+    const today = repo.today()
+    const project = repo.createProject(userId, { name: 'P' })
+    const task = repo.createTask(userId, { title: '작업', projectId: project.id, dueDate: addDays(today, 2) })
+    repo.upsertEvent(userId, { id: 'e1', calendarId: 'none', title: '회의', start: `${today}T10:00:00`, end: `${today}T11:00:00` })
+
+    const events = repo.listEvents(userId, `${today}T00:00:00`, `${addDays(today, 7)}T00:00:00`)
+    expect(events.find(e => e.id === 'e1')).toMatchObject({ title: '회의', allDay: false })
+    expect(events.find(e => e.taskId === task.id)).toMatchObject({
+      calendarId: project.id,
+      start: `${today}T00:00:00`,
+      end: `${addDays(today, 3)}T00:00:00`,
+      allDay: true
+    })
+    expect(repo.listEvents(userId, `${addDays(today, 10)}T00:00:00`, `${addDays(today, 11)}T00:00:00`)).toEqual([])
+  })
+
+  it('moves a task due date and project from its calendar event', () => {
+    const today = repo.today()
+    const task = repo.createTask(userId, { title: 'T', projectId: null, dueDate: addDays(today, 2), dueEndDate: addDays(today, 3) })
+    const project = repo.createProject(userId, { name: 'Q' })
+    const updated = repo.updateTaskFromEvent(userId, {
+      id: `task_${task.id}`,
+      calendarId: project.id,
+      title: 'T',
+      start: `${addDays(today, 1)}T00:00:00`,
+      end: `${addDays(today, 6)}T00:00:00`, // last day today+5: the range shifts by 2
+      allDay: true
+    })!
+    expect(updated).toMatchObject({ dueDate: addDays(today, 4), dueEndDate: addDays(today, 5), projectId: project.id })
+  })
+
+  it('rejects unknown calendars, other users and task ids on the plain event path', () => {
+    expect(() => repo.upsertEvent(userId, { id: 'x', calendarId: 'nope', title: 'a', start: '2026-12-14T10:00:00', end: '2026-12-14T11:00:00' })).toThrow()
+    expect(() => repo.upsertEvent(userId, { id: 'task_1', calendarId: 'none', title: 'a', start: '2026-12-14T10:00:00', end: '2026-12-14T11:00:00' })).toThrow()
+    repo.upsertEvent(userId, { id: 'mine', calendarId: 'none', title: 'a', start: '2026-12-14T10:00:00', end: '2026-12-14T11:00:00' })
+    const other = repo.upsertUser({ provider: 'test', providerId: 'u2', name: 'Other' }).id
+    expect(() => repo.upsertEvent(other, { id: 'mine', calendarId: 'none', title: 'b', start: '2026-12-14T10:00:00', end: '2026-12-14T11:00:00' })).toThrow()
+    expect(repo.deleteEvent(other, 'mine')).toBe(false)
+    expect(repo.deleteEvent(userId, 'mine')).toBe(true)
   })
 })

@@ -1,5 +1,5 @@
 /**
- * Import the Notion "칸반 보드" export into Checkanban.
+ * Import the Notion "칸반 보드" export into Chickanban.
  *
  *   pnpm import:notion [exportDir]      (default: data/notion-export)
  *

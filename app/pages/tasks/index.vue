@@ -4,7 +4,7 @@ import type { TableColumn } from '@nuxt/ui'
 import { getPaginationRowModel } from '@tanstack/vue-table'
 import { STATUS_META, TASK_STATUSES, type Task, type TaskStatus } from '#shared/types'
 
-useHead({ title: '목록 · Checkanban' })
+useHead({ title: '목록 · Chickanban' })
 
 const { projects, projectOf } = useProjects()
 const { openTask, openNewTask } = useTaskActions()

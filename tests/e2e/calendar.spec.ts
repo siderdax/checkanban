@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { addDays, dayKey } from '../../shared/dates'
+import { addDays, dayKey, weekday } from '../../shared/dates'
 import { field, login } from './helpers'
 
 const today = () => dayKey(new Date(), 'Asia/Seoul')
@@ -10,71 +10,61 @@ async function api<T>(page: Page, method: 'get' | 'post', url: string, data?: ob
   return response.json()
 }
 
-/** Press on `from`, travel, release over the day cell `to` (pointer drag, not native DnD). */
-async function dragTo(page: Page, from: { x: number, y: number }, day: string) {
-  const cell = (await page.locator(`[data-day="${day}"]`).boundingBox())!
-  await page.mouse.move(from.x, from.y)
-  await page.mouse.down()
-  await page.mouse.move(from.x + 8, from.y + 4, { steps: 3 })
-  await page.mouse.move(cell.x + cell.width / 2, cell.y + cell.height - 12, { steps: 15 })
-  await page.mouse.up()
+async function hydrated(page: Page) {
+  await page.waitForLoadState('networkidle')
+  await page.waitForTimeout(300)
 }
 
-test('calendar: created → due bar, drag to reschedule, schedule an undated task, double-click to add', async ({ page }) => {
+test('calendar: a task runs from creation to due, drags to a new due day and opens the task', async ({ page }) => {
   await login(page)
-  const due = addDays(today(), 2)
   const stamp = Date.now()
-  const scheduled = await api<{ id: string }>(page, 'post', '/api/tasks', { title: `일정 ${stamp}`, dueDate: due })
-  const undated = await api<{ id: string }>(page, 'post', '/api/tasks', { title: `미정 ${stamp}` })
+  const due = addDays(today(), 2)
+  const task = await api<{ id: string }>(page, 'post', '/api/tasks', { title: `일정 ${stamp}`, dueDate: due })
 
-  await page.goto(`/calendar?view=month&date=${due}`)
-  await page.waitForSelector('html[data-hydrated]', { state: 'attached' })
+  await page.goto(`/calendar/month/${due}`)
+  await hydrated(page)
+  const chips = page.locator('[data-event]').filter({ hasText: `일정 ${stamp}` })
+  await expect(chips.first()).toBeVisible()
 
-  // The bar starts on the creation day (today) and ends on the due day
-  const row = page.locator(`[data-week]:has([data-day="${due}"])`)
-  const bar = row.getByTestId('calendar-bar').filter({ hasText: `일정 ${stamp}` })
-  await expect(bar).toBeVisible()
-
-  // Drag the bar's due end one day later
-  const box = (await bar.boundingBox())!
-  const dueCell = (await page.locator(`[data-day="${due}"]`).boundingBox())!
-  await dragTo(page, { x: dueCell.x + dueCell.width / 2, y: box.y + box.height / 2 }, addDays(due, 1))
-  await expect.poll(async () => (await api<{ dueDate: string }>(page, 'get', `/api/tasks/${scheduled.id}`)).dueDate).toBe(addDays(due, 1))
+  // Grab the bar on its due day and move it one day (back one if the due day is a Sunday)
+  const target = weekday(due) === 0 ? addDays(due, -1) : addDays(due, 1)
+  const from = (await page.locator(`[data-date="${due}"]`).first().boundingBox())!
+  const to = (await page.locator(`[data-date="${target}"]`).first().boundingBox())!
+  const bar = (await chips.last().boundingBox())!
+  const y = bar.y + bar.height / 2
+  await page.mouse.move(from.x + from.width / 2, y)
+  await page.mouse.down()
+  await page.mouse.move(from.x + from.width / 2 + 6, y, { steps: 3 })
+  await page.mouse.move(to.x + to.width / 2, y, { steps: 12 })
+  await page.mouse.up()
+  await expect.poll(async () => (await api<{ dueDate: string }>(page, 'get', `/api/tasks/${task.id}`)).dueDate).toBe(target)
   expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe('')
 
-  // Drag an undated task from the side list onto a day
-  const item = page.getByTestId('calendar-undated').getByTestId('calendar-bar').filter({ hasText: `미정 ${stamp}` })
-  const itemBox = (await item.boundingBox())!
-  await dragTo(page, { x: itemBox.x + itemBox.width / 2, y: itemBox.y + itemBox.height / 2 }, due)
-  await expect.poll(async () => (await api<{ dueDate: string }>(page, 'get', `/api/tasks/${undated.id}`)).dueDate).toBe(due)
-  await expect(page.getByTestId('calendar-undated').getByText(`미정 ${stamp}`)).toHaveCount(0)
-
-  // Click opens the task peek
-  await row.getByTestId('calendar-bar').filter({ hasText: `미정 ${stamp}` }).click()
-  await expect(field(page, 'task-title')).toHaveValue(`미정 ${stamp}`)
-  await page.keyboard.press('Escape')
-  await expect(field(page, 'task-title')).toHaveCount(0)
-  // The dialog layer blocks pointer events on <body> until it has fully closed
-  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).pointerEvents)).not.toBe('none')
-
-  // Double-click an empty day → new task due that day
-  const target = addDays(due, 3)
-  const cell = (await page.locator(`[data-day="${target}"]`).boundingBox())!
-  await page.mouse.dblclick(cell.x + cell.width / 2, cell.y + cell.height - 6)
-  await page.getByTestId('new-task-title').fill(`더블클릭 ${stamp}`)
-  await page.getByTestId('new-task-submit').click()
-  const created = await api<{ title: string, dueDate: string }[]>(page, 'get', `/api/tasks?q=${encodeURIComponent(`더블클릭 ${stamp}`)}`)
-  expect(created[0]?.dueDate).toBe(target)
+  // A task opens the task peek, not the event form
+  await chips.first().click()
+  await expect(field(page, 'task-title')).toHaveValue(`일정 ${stamp}`)
 })
 
-test('calendar day view lists tasks due or running that day', async ({ page }) => {
+test('calendar: quick event in Korean lands on the week grid', async ({ page }) => {
   await login(page)
-  const due = addDays(today(), 1)
   const stamp = Date.now()
-  await api(page, 'post', '/api/tasks', { title: `하루 ${stamp}`, dueDate: due })
-  await page.goto(`/calendar?view=day&date=${today()}`)
-  await expect(page.getByTestId('day-task').filter({ hasText: `하루 ${stamp}` })).toBeVisible()
-  await page.keyboard.press('ArrowRight')
-  await expect(page).toHaveURL(new RegExp(`date=${due}`))
-  await expect(page.getByTestId('day-task').filter({ hasText: `하루 ${stamp}` })).toContainText('D-day')
+  const tomorrow = addDays(today(), 1)
+
+  await page.goto(`/calendar/week/${tomorrow}`)
+  await hydrated(page)
+  await page.getByRole('button', { name: '새 일정' }).first().click()
+  await page.getByPlaceholder('내일 오후 3시 회의').fill(`내일 오후 3시 회의${stamp}`)
+  await page.keyboard.press('Enter')
+  // The draft opens in its form: Enter saves it
+  await page.waitForTimeout(500)
+  await page.keyboard.press('Enter')
+
+  await expect.poll(async () => {
+    const events = await api<{ title: string, start: string }[]>(page, 'get', `/api/events?start=${tomorrow}T00:00:00&end=${addDays(tomorrow, 1)}T00:00:00`)
+    return events.find(event => event.title === `회의${stamp}`)?.start
+  }).toBe(`${tomorrow}T15:00:00`)
+
+  await page.goto(`/calendar/day/${tomorrow}`)
+  await hydrated(page)
+  await expect(page.locator('[data-event]').filter({ hasText: `회의${stamp}` })).toBeVisible()
 })

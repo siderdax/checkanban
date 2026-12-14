@@ -1,5 +1,5 @@
 {
-  "name": "checkanban",
+  "name": "chickanban",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -34,6 +34,7 @@
     "@tanstack/vue-table": "8.21.3",
     "@vueuse/core": "^15.1.0",
     "@vueuse/nuxt": "^15.1.0",
+    "date-fns": "^4.4.0",
     "deepagents": "^1.17.3",
     "dompurify": "^3.5.1",
     "langchain": "^1.6.11",

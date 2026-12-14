@@ -1,6 +1,6 @@
 # Hermes 연동 (MCP)
 
-Checkanban은 `/mcp`에 MCP 서버(Streamable HTTP, stateless, JSON 응답)를 연다. 앱 내 에이전트와 같은 도구(`server/lib/ops.ts`)를 쓴다.
+Chickanban은 `/mcp`에 MCP 서버(Streamable HTTP, stateless, JSON 응답)를 연다. 앱 내 에이전트와 같은 도구(`server/lib/ops.ts`)를 쓴다.
 
 ## 1. 토큰 발급
 
@@ -13,7 +13,7 @@ Checkanban은 `/mcp`에 MCP 서버(Streamable HTTP, stateless, JSON 응답)를 �
 ```json
 {
   "mcpServers": {
-    "checkanban": {
+    "chickanban": {
       "url": "http://localhost:3310/mcp",
       "headers": { "Authorization": "Bearer ckb_..." }
     }
@@ -25,7 +25,7 @@ Hermes Agent(`~/.hermes/config.yaml`) 예시 — 버전에 따라 키 이름을 
 
 ```yaml
 mcp_servers:
-  checkanban:
+  chickanban:
     url: "http://localhost:3310/mcp"
     headers:
       Authorization: "Bearer ckb_..."

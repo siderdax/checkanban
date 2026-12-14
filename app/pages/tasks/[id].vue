@@ -3,7 +3,7 @@ const route = useRoute()
 const id = computed(() => String(route.params.id))
 const detail = ref<{ copyLink: () => void, askDelete: () => void } | null>(null)
 
-useHead({ title: '작업 · Checkanban' })
+useHead({ title: '작업 · Chickanban' })
 </script>
 
 <template>

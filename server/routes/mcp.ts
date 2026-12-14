@@ -40,7 +40,7 @@ function handle(request: JsonRpcRequest, userId: string) {
       return result(request.id, {
         protocolVersion: PROTOCOL_VERSIONS.includes(requested) ? requested : PROTOCOL_VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'checkanban', version: '0.1.0' },
+        serverInfo: { name: 'chickanban', version: '0.1.0' },
         instructions: '업무 칸반. 작업(카드)·작업 일지·일별/주간(지난주 금~이번 주 목) 리포트를 다룬다. 수정 전 search_tasks로 ID를 확인한다.'
       })
     }

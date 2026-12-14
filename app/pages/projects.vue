@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { PROJECT_COLORS, type Project, type ProjectColor } from '#shared/types'
 
-useHead({ title: '프로젝트 · Checkanban' })
+useHead({ title: '프로젝트 · Chickanban' })
 
 const { projects, refresh } = useProjects()
 const { refreshAll } = useTaskActions()
