@@ -440,7 +440,7 @@ onUnmounted(() => {
       <div
         v-for="label in labels"
         :key="label.key"
-        class="absolute top-0 inset-s-13 max-lg:pointer-coarse:inset-s-15 lg:inset-s-4 max-w-(--heading-width) flex items-center gap-1.5 h-9 -mt-0.5 -ms-3 px-3 rounded-xl bg-default/65 dark:bg-elevated/70 backdrop-blur-[6px] backdrop-saturate-150 ring-1 ring-default/70 dark:ring-accented/60 shadow-sm shadow-black/5 dark:shadow-black/30 text-xl sm:text-2xl tracking-tight will-change-[translate]"
+        class="absolute top-0 inset-s-13 max-lg:pointer-coarse:inset-s-15 lg:inset-s-4 max-w-(--heading-width) flex items-center gap-1.5 h-9 -mt-0.5 -ms-3 px-3 rounded-xl bg-default/33 dark:bg-elevated/35 backdrop-blur-[3px] backdrop-saturate-150 ring-1 ring-default/70 dark:ring-accented/60 shadow-sm shadow-black/5 dark:shadow-black/30 text-xl sm:text-2xl tracking-tight will-change-[translate]"
         :style="{ translate: `0 ${label.y}px` }"
       >
         <span class="font-normal text-muted hidden sm:inline">{{ label.year }}</span>
