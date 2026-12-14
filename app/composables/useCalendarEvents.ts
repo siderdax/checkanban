@@ -322,13 +322,13 @@ const _useCalendarEvents = () => {
         }
 
         discard(request)
-        toast.add({ title: '오프라인 변경을 반영하지 못했습니다', color: 'error' })
+        toast.add({ title: tr('calendar.syncFailed'), color: 'error' })
       }
     }
 
     if (synced) {
       await refreshNuxtData(LIST_KEYS)
-      toast.add({ title: '오프라인 변경을 반영했습니다', color: 'success' })
+      toast.add({ title: tr('calendar.synced'), color: 'success' })
     }
   })
 
@@ -375,7 +375,7 @@ const _useCalendarEvents = () => {
   function addEvent(event: CalendarEvent) {
     mutate(event.id, () => {
       overlay.value.created[event.id] = event
-    }, () => send({ method: 'POST', path: '/api/events', body: event }), '일정을 만들지 못했습니다')
+    }, () => send({ method: 'POST', path: '/api/events', body: event }), tr('calendar.createFailed'))
   }
 
   function updateEvent(event: CalendarEvent) {
@@ -392,7 +392,7 @@ const _useCalendarEvents = () => {
       } else {
         overlay.value.updated[event.id] = event
       }
-    }, () => send({ method: 'PATCH', path: `/api/events/${event.id}`, body: event }), '일정을 바꾸지 못했습니다')
+    }, () => send({ method: 'PATCH', path: `/api/events/${event.id}`, body: event }), tr('calendar.updateFailed'))
   }
 
   function removeEvent(id: string) {
@@ -403,7 +403,7 @@ const _useCalendarEvents = () => {
       const deleted = overlay.value.deleted.includes(id) ? overlay.value.deleted : [...overlay.value.deleted, id]
 
       overlay.value = { created, updated, deleted }
-    }, () => send({ method: 'DELETE', path: `/api/events/${id}` }), '일정을 지우지 못했습니다')
+    }, () => send({ method: 'DELETE', path: `/api/events/${id}` }), tr('calendar.deleteFailed'))
   }
 
   return {

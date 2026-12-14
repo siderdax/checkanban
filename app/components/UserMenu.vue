@@ -1,19 +1,22 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
 
+const { t } = useI18n()
+
 defineProps<{ collapsed?: boolean }>()
 
 const { primary, mode } = useTheme()
+const { locale, locales, setLocale } = useI18n()
 const { user, clear } = useUserSession()
 
 const items = computed<DropdownMenuItem[][]>(() => [[{
   type: 'label',
   label: user.value?.name ?? ''
 }], [{
-  label: '모드',
+  label: t('settings.mode'),
   icon: 'i-lucide-sun-moon',
   children: COLOR_MODES.map(item => ({
-    label: item.label,
+    label: t(item.key),
     icon: item.icon,
     type: 'checkbox' as const,
     checked: mode.value === item.value,
@@ -23,7 +26,7 @@ const items = computed<DropdownMenuItem[][]>(() => [[{
     }
   }))
 }, {
-  label: '강조색',
+  label: t('settings.accent'),
   icon: 'i-lucide-palette',
   slot: 'accent' as const,
   children: (Object.keys(PRIMARY_COLORS) as PrimaryColor[]).map(color => ({
@@ -38,11 +41,23 @@ const items = computed<DropdownMenuItem[][]>(() => [[{
     }
   }))
 }, {
-  label: '설정',
+  label: t('common.language'),
+  icon: 'i-lucide-globe',
+  children: locales.value.map(item => ({
+    label: item.name,
+    type: 'checkbox' as const,
+    checked: locale.value === item.code,
+    onSelect(event: Event) {
+      event.preventDefault()
+      setLocale(item.code)
+    }
+  }))
+}, {
+  label: t('nav.settings'),
   icon: 'i-lucide-settings',
   to: '/settings'
 }], [{
-  label: '로그아웃',
+  label: t('user.logout'),
   icon: 'i-lucide-log-out',
   async onSelect() {
     await clear()

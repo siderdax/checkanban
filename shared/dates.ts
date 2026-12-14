@@ -1,6 +1,11 @@
 export const DEFAULT_TIMEZONE = 'Asia/Seoul'
 
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
+const WEEKDAYS = {
+  ko: ['일', '월', '화', '수', '목', '금', '토'],
+  en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+} as const
+
+export type DayLocale = keyof typeof WEEKDAYS
 
 /** YYYY-MM-DD of an instant in the given time zone. */
 export function dayKey(value: Date | string | number = new Date(), timeZone = DEFAULT_TIMEZONE): string {
@@ -31,8 +36,8 @@ export function weekday(day: string): number {
   return new Date(`${day}T00:00:00Z`).getUTCDay()
 }
 
-export function weekdayLabel(day: string): string {
-  return WEEKDAYS[weekday(day)]!
+export function weekdayLabel(day: string, locale: DayLocale = 'ko'): string {
+  return WEEKDAYS[locale][weekday(day)]!
 }
 
 export function isWeekend(day: string): boolean {
@@ -53,13 +58,16 @@ export function reportWeek(anchor: string): { start: string, end: string, days: 
   return { start, end, days }
 }
 
-export function shortDay(day: string): string {
+export function shortDay(day: string, locale: DayLocale = 'ko'): string {
   const [, month, date] = day.split('-')
-  return `${Number(month)}/${Number(date)} ${weekdayLabel(day)}`
+  return `${Number(month)}/${Number(date)} ${weekdayLabel(day, locale)}`
 }
 
-export function longDay(day: string): string {
+const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+export function longDay(day: string, locale: DayLocale = 'ko'): string {
   const [year, month, date] = day.split('-')
+  if (locale === 'en') return `${weekdayLabel(day, 'en')}, ${MONTHS_EN[Number(month) - 1]} ${Number(date)}, ${year}`
   return `${year}년 ${Number(month)}월 ${Number(date)}일 (${weekdayLabel(day)})`
 }
 

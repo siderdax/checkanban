@@ -4,7 +4,9 @@ import type { TableColumn } from '@nuxt/ui'
 import { getPaginationRowModel } from '@tanstack/vue-table'
 import { STATUS_META, TASK_STATUSES, type Task, type TaskStatus } from '#shared/types'
 
-useHead({ title: '목록 · Chickanban' })
+const { t } = useI18n()
+
+useHead({ title: () => `${t('nav.list')} · Chickanban` })
 
 const { projects, projectOf } = useProjects()
 const { openTask, openNewTask } = useTaskActions()
@@ -27,15 +29,15 @@ const sorting = ref([{ id: 'updatedAt', desc: true }])
 const pagination = ref({ pageIndex: 0, pageSize: 50 })
 watch(query, () => { pagination.value.pageIndex = 0 })
 
-const statusItems = [
-  { label: '진행 중 전체', value: 'open' },
-  { label: '전체', value: 'all' },
-  ...TASK_STATUSES.map(s => ({ label: STATUS_META[s].label, value: s }))
-]
+const statusItems = computed(() => [
+  { label: t('list.openAll'), value: 'open' },
+  { label: t('common.all'), value: 'all' },
+  ...TASK_STATUSES.map(s => ({ label: statusLabel(s), value: s }))
+])
 const projectItems = computed(() => [
-  { label: '전체 프로젝트', value: 'all' },
+  { label: t('common.allProjects'), value: 'all' },
   ...projects.value.map(p => ({ label: p.name, value: p.id })),
-  { label: '프로젝트 없음', value: 'none' }
+  { label: t('common.noProject'), value: 'none' }
 ])
 
 const UButton = resolveComponent('UButton')
@@ -56,47 +58,47 @@ function sortHeader(label: string) {
   })
 }
 
-const columns: TableColumn<Task>[] = [
+const columns = computed<TableColumn<Task>[]>(() => [
   {
     accessorKey: 'title',
-    header: sortHeader('작업'),
-    cell: ({ row }) => h('span', { class: ['font-bold', row.original.title ? 'text-highlighted' : 'text-dimmed'] }, row.original.title || '제목 없음'),
+    header: sortHeader(t('list.task')),
+    cell: ({ row }) => h('span', { class: ['font-bold', row.original.title ? 'text-highlighted' : 'text-dimmed'] }, row.original.title || t('common.untitled')),
     meta: { class: { td: 'max-w-96 whitespace-normal' } }
   },
   {
     accessorKey: 'status',
-    header: sortHeader('상태'),
+    header: sortHeader(t('list.status')),
     sortingFn: (a, b) => TASK_STATUSES.indexOf(a.original.status) - TASK_STATUSES.indexOf(b.original.status),
     cell: ({ row }) => h(StatusBadge, { status: row.original.status, size: 'xs' })
   },
   {
     id: 'project',
     accessorFn: row => projectOf(row.projectId)?.name ?? '',
-    header: sortHeader('프로젝트'),
+    header: sortHeader(t('list.project')),
     cell: ({ row }) => h(ProjectBadge, { project: projectOf(row.original.projectId), size: 'xs' })
   },
   {
     accessorKey: 'progress',
-    header: sortHeader('진행률'),
+    header: sortHeader(t('list.progress')),
     cell: ({ row }) => h(ProgressBar, { value: row.original.progress, done: row.original.status === 'done', class: 'w-24' })
   },
   {
     accessorKey: 'dueDate',
-    header: sortHeader('마감일'),
+    header: sortHeader(t('list.due')),
     cell: ({ row }) => h(DueLabel, { due: row.original.dueEndDate ?? row.original.dueDate, done: row.original.status === 'done' })
   },
   {
     accessorKey: 'summary',
-    header: '수행내역',
+    header: t('list.summary'),
     cell: ({ row }) => h('span', { class: 'line-clamp-2 text-xs text-muted' }, row.original.summary),
     meta: { class: { td: 'max-w-80 whitespace-normal' } }
   },
   {
     accessorKey: 'updatedAt',
-    header: sortHeader('최종 편집'),
+    header: sortHeader(t('list.lastEdited')),
     cell: ({ row }) => h('span', { class: 'text-xs text-muted tabular-nums' }, relativeTime(row.original.updatedAt))
   }
-]
+])
 
 const table = useTemplateRef('table')
 const total = computed(() => data.value?.length ?? 0)
@@ -105,7 +107,7 @@ const total = computed(() => data.value?.length ?? 0)
 <template>
   <UDashboardPanel id="tasks">
     <template #header>
-      <UDashboardNavbar title="목록">
+      <UDashboardNavbar :title="$t('nav.list')">
         <template #leading>
           <UDashboardSidebarCollapse />
         </template>
@@ -113,12 +115,12 @@ const total = computed(() => data.value?.length ?? 0)
           <UBadge :label="String(total)" variant="subtle" color="neutral" />
         </template>
         <template #right>
-          <UButton icon="i-lucide-plus" label="새 작업" class="hidden sm:inline-flex" @click="openNewTask()" />
+          <UButton icon="i-lucide-plus" :label="$t('common.newTask')" class="hidden sm:inline-flex" @click="openNewTask()" />
         </template>
       </UDashboardNavbar>
       <UDashboardToolbar>
         <template #left>
-          <UInput v-model="q" icon="i-lucide-search" placeholder="검색" size="sm" class="w-40 sm:w-60" data-testid="table-search" />
+          <UInput v-model="q" icon="i-lucide-search" :placeholder="$t('common.search')" size="sm" class="w-40 sm:w-60" data-testid="table-search" />
           <USelect v-model="statusFilter" :items="statusItems" size="sm" class="w-32" />
           <USelectMenu v-model="projectFilter" :items="projectItems" value-key="value" size="sm" class="w-44" />
         </template>
@@ -141,7 +143,7 @@ const total = computed(() => data.value?.length ?? 0)
         @select="(_e: Event, row: any) => openTask(row.original.id)"
       >
         <template #empty>
-          <span class="text-sm text-muted">작업이 없습니다</span>
+          <span class="text-sm text-muted">{{ $t('common.noTasks') }}</span>
         </template>
       </UTable>
 

@@ -70,13 +70,13 @@ function onRemove() {
 }
 
 const items = computed<ContextMenuItem[]>(() => taskId.value
-  ? [{ label: '작업 열기', icon: 'i-lucide-square-kanban', onSelect: () => openTask(taskId.value!) }]
+  ? [{ label: tr('calendar.openTask'), icon: 'i-lucide-square-kanban', onSelect: () => openTask(taskId.value!) }]
   : [{
-  label: '편집',
+  label: tr('calendar.edit'),
   icon: 'i-lucide-pencil',
   onSelect: () => openEvent(props.event.id)
 }, {
-  label: '삭제',
+  label: tr('calendar.delete'),
   icon: 'i-lucide-trash-2',
   color: 'error',
   onSelect: onRemove

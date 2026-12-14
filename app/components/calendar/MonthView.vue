@@ -42,7 +42,7 @@ const scrollElement = shallowRef<Element | null>(null)
 
 const firstWeek = addWeeks(startOfWeek(new Date(), { weekStartsOn: 1 }), -WEEKS_AROUND)
 const weeks = Array.from({ length: WEEKS_AROUND * 2 + 1 }, (_, index) => addWeeks(firstWeek, index))
-const weekdays = Array.from({ length: 7 }, (_, index) => formatWeekday(addDays(firstWeek, index)))
+const weekdays = computed(() => Array.from({ length: 7 }, (_, index) => formatWeekday(addDays(firstWeek, index))))
 
 function indexOf(day: Date): number {
   return Math.min(weeks.length - 1, Math.max(0, differenceInCalendarWeeks(day, firstWeek, { weekStartsOn: 1 })))
@@ -178,14 +178,14 @@ function labelOffset(month: CalendarDate): number {
   return offset
 }
 
-const labelTexts = new Map<number, { month: string, year: string }>()
+const labelTexts = new Map<string, { month: string, year: string }>()
 
 function labelText(month: CalendarDate): { month: string, year: string } {
-  const key = monthKey(month)
+  const key = `${intlLocale()}-${monthKey(month)}`
 
   let text = labelTexts.get(key)
   if (!text) {
-    text = { month: formatMonth(toDate(month)), year: `${month.year}년` }
+    text = { month: formatMonth(toDate(month)), year: tr('calendar.yearLabel', { year: month.year }) }
     labelTexts.set(key, text)
   }
 
@@ -443,7 +443,7 @@ onUnmounted(() => {
         class="absolute top-0 inset-s-13 max-lg:pointer-coarse:inset-s-15 lg:inset-s-4 max-w-(--heading-width) flex items-center gap-1.5 h-9 -mt-0.5 -ms-3 px-3 rounded-xl bg-default/33 dark:bg-elevated/35 backdrop-blur-[3px] backdrop-saturate-150 ring-1 ring-default/70 dark:ring-accented/60 shadow-sm shadow-black/5 dark:shadow-black/30 text-xl sm:text-2xl tracking-tight will-change-[translate]"
         :style="{ translate: `0 ${label.y}px` }"
       >
-        <span class="font-normal text-muted hidden sm:inline">{{ label.year }}</span>
+        <span class="font-normal text-muted hidden sm:inline" :class="{ 'order-2': $i18n.locale === 'en' }">{{ label.year }}</span>
         <span class="font-bold text-highlighted truncate">{{ label.month }}</span>
       </div>
     </div>

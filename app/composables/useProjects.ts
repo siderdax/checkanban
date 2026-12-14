@@ -1,10 +1,11 @@
 import type { Project } from '#shared/types'
 
 export function useProjects() {
-  const { data, refresh, status } = useFetch<Project[]>('/api/projects', {
+  const request = useFetch<Project[]>('/api/projects', {
     key: 'projects',
     default: () => []
   })
+  const { data, refresh, status } = request
 
   const projects = computed(() => data.value ?? [])
   const byId = computed(() => new Map(projects.value.map(project => [project.id, project])))
@@ -19,5 +20,5 @@ export function useProjects() {
     return project
   }
 
-  return { projects, projectOf, refresh, status, createProject }
+  return { projects, projectOf, refresh, status, createProject, request }
 }

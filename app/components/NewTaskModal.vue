@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { TaskStatus } from '#shared/types'
 
+const { t } = useI18n()
+
 const { newTaskOpen, newTaskDefaults, createTask, openTask } = useTaskActions()
 const toast = useToast()
 
@@ -28,15 +30,15 @@ async function submit(openAfter = false) {
       openTask(task.id)
     } else {
       toast.add({
-        title: '작업 추가됨',
+        title: t('task.added'),
         description: task.title || undefined,
         icon: 'i-lucide-check',
         color: 'success',
-        actions: [{ label: '열기', color: 'neutral', variant: 'outline', onClick: () => openTask(task.id) }]
+        actions: [{ label: t('common.open'), color: 'neutral', variant: 'outline', onClick: () => openTask(task.id) }]
       })
     }
   } catch (error) {
-    toast.add({ title: '추가 실패', description: errorMessage(error), color: 'error' })
+    toast.add({ title: t('task.addFailed'), description: errorMessage(error), color: 'error' })
   } finally {
     saving.value = false
   }
@@ -44,12 +46,12 @@ async function submit(openAfter = false) {
 </script>
 
 <template>
-  <UModal v-model:open="newTaskOpen" title="새 작업" :ui="{ footer: 'justify-end' }">
+  <UModal v-model:open="newTaskOpen" :title="$t('task.new')" :ui="{ footer: 'justify-end' }">
     <template #body>
       <form class="space-y-4" @submit.prevent="submit()">
         <UInput
           v-model="title"
-          placeholder="작업 제목"
+          :placeholder="$t('task.titlePlaceholder')"
           size="xl"
           variant="none"
           autofocus
@@ -60,13 +62,13 @@ async function submit(openAfter = false) {
         <StatusPicker v-model="status" />
         <div class="flex flex-wrap items-center gap-2">
           <ProjectPicker v-model="projectId" />
-          <DateField v-model="dueDate" placeholder="마감일" />
+          <DateField v-model="dueDate" :placeholder="$t('task.dueShort')" />
         </div>
       </form>
     </template>
     <template #footer>
-      <UButton label="추가 후 열기" color="neutral" variant="ghost" :disabled="saving" @click="submit(true)" />
-      <UButton label="추가" :loading="saving" data-testid="new-task-submit" @click="submit()" />
+      <UButton :label="$t('task.addAndOpen')" color="neutral" variant="ghost" :disabled="saving" @click="submit(true)" />
+      <UButton :label="$t('common.add')" :loading="saving" data-testid="new-task-submit" @click="submit()" />
     </template>
   </UModal>
 </template>

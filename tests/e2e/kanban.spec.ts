@@ -109,3 +109,16 @@ test('MCP endpoint lists tools with a bearer token', async ({ page, playwright }
   expect(body.result.tools.map((t: { name: string }) => t.name)).toContain('weekly_report')
   expect((await request.post('/mcp', { data: { jsonrpc: '2.0', id: 1, method: 'tools/list' } })).status()).toBe(401)
 })
+
+test('language switch: English, persisted across reloads', async ({ page }) => {
+  await page.goto('/login')
+  await expect(page.getByTestId('mock-login')).toHaveText('로그인')
+  await page.getByTestId('language-switcher').click()
+  await page.getByRole('menuitem', { name: 'English' }).click()
+  await expect(page.getByTestId('mock-login')).toHaveText('Log in')
+  await page.reload()
+  await expect(page.getByTestId('mock-login')).toHaveText('Log in')
+  await page.getByTestId('mock-login').click()
+  await expect(page.getByRole('link', { name: 'Board' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Calendar' })).toBeVisible()
+})

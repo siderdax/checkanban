@@ -29,7 +29,7 @@ const _useCalendar = () => {
 
   const title = computed<RangeTitle>(() => {
     if (view.value === 'year') {
-      return { months: `${date.value.year}년`, year: '' }
+      return { months: tr('calendar.yearLabel', { year: date.value.year }), year: '' }
     }
 
     if (view.value === 'month') {
@@ -37,7 +37,7 @@ const _useCalendar = () => {
 
       return {
         months: formatMonth(toDate(focus)),
-        year: `${focus.year}년`
+        year: tr('calendar.yearLabel', { year: focus.year })
       }
     }
 

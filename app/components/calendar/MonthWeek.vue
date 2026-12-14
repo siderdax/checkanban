@@ -171,7 +171,7 @@ function endsMonth(day: Date): boolean {
 
 function label(day: Date): string {
   if (day.getDate() === 1) {
-    return `${formatShortMonth(day)} 1일`
+    return tr('calendar.firstOfMonth', { month: formatShortMonth(day) })
   }
 
   return String(day.getDate())
@@ -295,8 +295,8 @@ function label(day: Date): string {
             :class="open && 'bg-elevated'"
             :style="{ gridColumn: index + 1, gridRow: more.slot + 2 }"
           >
-            <span class="lg:hidden">+{{ more.hidden }}</span>
-            <span class="hidden lg:inline">+{{ more.hidden }}개</span>
+            <span class="lg:hidden">{{ $t('calendar.moreShort', { n: more.hidden }) }}</span>
+            <span class="hidden lg:inline">{{ $t('calendar.more', { n: more.hidden }) }}</span>
           </UButton>
         </template>
 

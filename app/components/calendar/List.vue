@@ -4,7 +4,7 @@ const { calendars, hiddenCalendars, toggleCalendar, showDone } = useCalendarEven
 
 <template>
   <div class="flex flex-col gap-0.5">
-    <p class="px-2.5 py-1.5 text-xs font-bold text-muted">캘린더</p>
+    <p class="px-2.5 py-1.5 text-xs font-bold text-muted">{{ $t('calendar.calendars') }}</p>
     <button
       v-for="calendar in calendars"
       :key="calendar.id"
@@ -21,8 +21,8 @@ const { calendars, hiddenCalendars, toggleCalendar, showDone } = useCalendarEven
       >
         <UIcon v-if="!hiddenCalendars.includes(calendar.id)" name="i-lucide-check" class="size-3 text-white" />
       </span>
-      <span class="truncate" :class="hiddenCalendars.includes(calendar.id) && 'text-muted'">{{ calendar.name }}</span>
+      <span class="truncate" :class="hiddenCalendars.includes(calendar.id) && 'text-muted'">{{ calendarName(calendar) }}</span>
     </button>
-    <USwitch v-model="showDone" label="완료 작업" size="sm" class="mt-2 px-2.5" />
+    <USwitch v-model="showDone" :label="$t('calendar.showDone')" size="sm" class="mt-2 px-2.5" />
   </div>
 </template>

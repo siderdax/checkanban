@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { shortDay } from '#shared/dates'
 import type { Worklog } from '#shared/types'
 
 const props = defineProps<{ taskId: string, worklogs: Worklog[] }>()
@@ -35,7 +34,7 @@ async function add() {
     content.value = ''
     emit('changed', [log, ...props.worklogs].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)))
   } catch (error) {
-    toast.add({ title: '기록 실패', description: errorMessage(error), color: 'error' })
+    toast.add({ title: tr('worklog.failed'), description: errorMessage(error), color: 'error' })
   } finally {
     adding.value = false
   }
@@ -64,7 +63,7 @@ async function remove(log: Worklog) {
   <section data-testid="worklogs">
     <h3 class="mb-2 flex items-center gap-1.5 text-sm font-extrabold">
       <UIcon name="i-lucide-notebook-pen" class="size-4 text-muted" />
-      작업 일지
+      {{ $t('worklog.title') }}
       <span class="text-xs font-normal text-dimmed">{{ worklogs.length || '' }}</span>
     </h3>
 
@@ -75,7 +74,7 @@ async function remove(log: Worklog) {
         :rows="1"
         :maxrows="8"
         variant="none"
-        placeholder="오늘 한 일"
+        :placeholder="$t('worklog.placeholder')"
         class="w-full"
         data-testid="worklog-input"
         @keydown.meta.enter.prevent="add"
@@ -83,14 +82,14 @@ async function remove(log: Worklog) {
       />
       <div class="flex items-center justify-between gap-2">
         <DateField v-model="date" :clearable="false" size="xs" />
-        <UButton label="기록" size="xs" :loading="adding" :disabled="!content.trim()" data-testid="worklog-add" @click="add" />
+        <UButton :label="$t('common.record')" size="xs" :loading="adding" :disabled="!content.trim()" data-testid="worklog-add" @click="add" />
       </div>
     </div>
 
     <ol v-if="grouped.length" class="mt-3 space-y-3">
       <li v-for="[day, logs] in grouped" :key="day" class="grid grid-cols-[4.5rem_1fr] gap-2">
         <NuxtLink :to="`/daily?date=${day}`" class="pt-0.5 text-xs font-bold text-muted tabular-nums hover:text-primary">
-          {{ shortDay(day) }}
+          {{ dayShort(day) }}
         </NuxtLink>
         <ul class="space-y-1.5">
           <li v-for="log in logs" :key="log.id" class="group relative rounded-md pr-14 text-sm">
@@ -108,8 +107,8 @@ async function remove(log: Worklog) {
             />
             <p v-else class="whitespace-pre-wrap leading-relaxed" @dblclick="startEdit(log)">{{ log.content }}</p>
             <div v-if="editingId !== log.id" class="absolute right-0 top-0 hidden gap-0.5 group-hover:flex">
-              <UButton icon="i-lucide-pencil" color="neutral" variant="ghost" size="xs" square aria-label="수정" @click="startEdit(log)" />
-              <UButton icon="i-lucide-trash-2" color="neutral" variant="ghost" size="xs" square aria-label="삭제" @click="remove(log)" />
+              <UButton icon="i-lucide-pencil" color="neutral" variant="ghost" size="xs" square :aria-label="$t('common.edit')" @click="startEdit(log)" />
+              <UButton icon="i-lucide-trash-2" color="neutral" variant="ghost" size="xs" square :aria-label="$t('common.delete')" @click="remove(log)" />
             </div>
           </li>
         </ul>

@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { ko } from '@nuxt/ui/locale'
+import { en, ko } from '@nuxt/ui/locale'
 
-useHead({ htmlAttrs: { lang: 'ko' } })
+const { locale } = useI18n()
+const uiLocale = computed(() => locale.value === 'ko' ? ko : en)
+
+useHead({ htmlAttrs: { lang: () => locale.value } })
 
 onMounted(() => {
   document.documentElement.dataset.hydrated = 'true'
@@ -9,7 +12,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <UApp :locale="ko" :toaster="{ position: 'bottom-right' }">
+  <UApp :locale="uiLocale" :toaster="{ position: 'bottom-right' }">
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>

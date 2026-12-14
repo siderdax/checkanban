@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { ProjectColor } from '#shared/types'
 
+const { t } = useI18n()
+
 const model = defineModel<string | null>({ default: null })
 defineProps<{ size?: 'xs' | 'sm' | 'md' }>()
 const { projects, createProject } = useProjects()
@@ -8,7 +10,7 @@ const { projects, createProject } = useProjects()
 interface Item { label: string, value: string | null, color?: ProjectColor }
 
 const items = computed<Item[]>(() => [
-  { label: '없음', value: null },
+  { label: t('common.none'), value: null },
   ...projects.value.map(p => ({ label: p.name, value: p.id, color: p.color }))
 ])
 
@@ -23,7 +25,7 @@ async function onCreate(name: string) {
     v-model="model"
     :items="items"
     value-key="value"
-    placeholder="프로젝트"
+    :placeholder="$t('common.projectLabel')"
     create-item
     :size="size ?? 'sm'"
     variant="ghost"

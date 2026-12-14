@@ -20,7 +20,7 @@ const { calendars } = useCalendarEvents()
 registerAnchor()
 
 const color = computed(() => calendars.value.find(calendar => calendar.id === draft.value?.calendarId)?.color ?? 'primary')
-const title = computed(() => draft.value?.title || DEFAULT_TITLE)
+const title = computed(() => draft.value?.title || defaultTitle())
 const times = computed(() => draft.value && !draft.value.allDay
   ? `${formatTime(draft.value.start)} – ${formatTime(draft.value.end)}`
   : null)

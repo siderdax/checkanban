@@ -4,10 +4,12 @@ import type { DraggableEvent } from 'vue-draggable-plus'
 import { addDays } from '#shared/dates'
 import { STATUS_META, TASK_STATUSES, type Project, type Task, type TaskStatus } from '#shared/types'
 
-useHead({ title: '보드 · Chickanban' })
+const { t } = useI18n()
+
+useHead({ title: () => `${t('nav.board')} · Chickanban` })
 
 const today = useToday()
-const { projects, projectOf } = useProjects()
+const { projects, projectOf, request: projectsRequest } = useProjects()
 const { openNewTask, updateTask } = useTaskActions()
 
 const doneWindow = useLocalStorage<'today' | 'week' | 'month'>('board-done-window', 'today')
@@ -20,21 +22,22 @@ const doneSince = computed(() => doneWindow.value === 'today'
   ? today.value
   : addDays(today.value, doneWindow.value === 'week' ? -6 : -29))
 
-const { data, status } = useFetch<Task[]>('/api/tasks', {
+const tasksRequest = useFetch<Task[]>('/api/tasks', {
   key: 'board',
   query: { doneSince },
   default: () => []
 })
+const { data, status } = tasksRequest
 
-const doneOptions = [
-  { label: '완료: 오늘', value: 'today' },
-  { label: '완료: 7일', value: 'week' },
-  { label: '완료: 30일', value: 'month' }
-]
+const doneOptions = computed(() => [
+  { label: t('board.doneToday'), value: 'today' },
+  { label: t('board.done7'), value: 'week' },
+  { label: t('board.done30'), value: 'month' }
+])
 
 const projectItems = computed(() => [
   ...projects.value.map(p => ({ label: p.name, value: p.id, chip: undefined })),
-  { label: '프로젝트 없음', value: 'none' }
+  { label: t('common.noProject'), value: 'none' }
 ])
 
 const visibleTasks = computed(() => {
@@ -54,7 +57,7 @@ const lanes = computed<Lane[]>(() => {
   const result: Lane[] = projects.value
     .filter(p => used.has(p.id) && (!p.hidden || projectFilter.value.includes(p.id)))
     .map(p => ({ key: p.id, project: p, label: p.name }))
-  if (used.has('none')) result.push({ key: 'none', project: null, label: '프로젝트 없음' })
+  if (used.has('none')) result.push({ key: 'none', project: null, label: t('common.noProject') })
   return result
 })
 
@@ -86,6 +89,14 @@ function rebuildCells() {
 }
 
 watch([visibleTasks, lanes], () => { if (!dragging.value) rebuildCells() }, { immediate: true })
+
+// The server renders once and does not flush watchers after that, so the
+// cells are rebuilt once the data is in, or the board arrives empty and
+// hydrates into a mismatch
+onServerPrefetch(async () => {
+  await Promise.all([tasksRequest, projectsRequest])
+  rebuildCells()
+})
 
 const columnCounts = computed(() => {
   const counts = Object.fromEntries(TASK_STATUSES.map(s => [s, 0])) as Record<TaskStatus, number>
@@ -166,32 +177,32 @@ function addIn(laneKey: string, s: TaskStatus) {
 <template>
   <UDashboardPanel id="board" :ui="{ body: 'content-scale p-0 sm:p-0' }">
     <template #header>
-      <UDashboardNavbar title="보드">
+      <UDashboardNavbar :title="$t('nav.board')">
         <template #leading>
           <UDashboardSidebarCollapse />
         </template>
         <template #right>
-          <UButton icon="i-lucide-plus" label="새 작업" class="hidden sm:inline-flex" @click="openNewTask()" />
-          <UButton icon="i-lucide-plus" class="sm:hidden" square aria-label="새 작업" @click="openNewTask()" />
+          <UButton icon="i-lucide-plus" :label="$t('common.newTask')" class="hidden sm:inline-flex" @click="openNewTask()" />
+          <UButton icon="i-lucide-plus" class="sm:hidden" square :aria-label="$t('common.newTask')" @click="openNewTask()" />
         </template>
       </UDashboardNavbar>
       <UDashboardToolbar>
         <template #left>
-          <UInput v-model="search" icon="i-lucide-search" placeholder="필터" size="sm" class="w-28 sm:w-48" data-testid="board-search" />
+          <UInput v-model="search" icon="i-lucide-search" :placeholder="$t('common.filter')" size="sm" class="w-28 sm:w-48" data-testid="board-search" />
           <USelectMenu
             v-model="projectFilter"
             :items="projectItems"
             value-key="value"
             multiple
-            placeholder="전체 프로젝트"
+            :placeholder="$t('common.allProjects')"
             size="sm"
             class="w-32 sm:w-52"
           />
         </template>
         <template #right>
           <USelect v-model="doneWindow" :items="doneOptions" size="sm" class="hidden w-28 sm:flex" />
-          <USwitch v-model="groupByProject" size="sm" :label="undefined" aria-label="프로젝트별" class="sm:hidden" />
-          <USwitch v-model="groupByProject" label="프로젝트별" size="sm" class="hidden sm:flex" />
+          <USwitch v-model="groupByProject" size="sm" :label="undefined" :aria-label="$t('board.byProject')" class="sm:hidden" />
+          <USwitch v-model="groupByProject" :label="$t('board.byProject')" size="sm" class="hidden sm:flex" />
         </template>
       </UDashboardToolbar>
     </template>
@@ -214,7 +225,7 @@ function addIn(laneKey: string, s: TaskStatus) {
               size="xs"
               square
               class="ms-auto"
-              :aria-label="`${STATUS_META[s].label}에 추가`"
+              :aria-label="$t('board.addTo', { status: statusLabel(s) })"
               @click="addIn('*', s)"
             />
           </div>
@@ -268,8 +279,8 @@ function addIn(laneKey: string, s: TaskStatus) {
         <UEmpty
           v-if="status === 'success' && !visibleTasks.length"
           icon="i-lucide-square-kanban"
-          title="작업이 없습니다"
-          :actions="[{ label: '새 작업', icon: 'i-lucide-plus', onClick: () => openNewTask() }]"
+          :title="$t('common.noTasks')"
+          :actions="[{ label: t('common.newTask'), icon: 'i-lucide-plus', onClick: () => openNewTask() }]"
           class="py-16"
         />
       </div>

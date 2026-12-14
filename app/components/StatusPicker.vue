@@ -5,7 +5,7 @@ const model = defineModel<TaskStatus>({ required: true })
 </script>
 
 <template>
-  <div class="flex flex-wrap gap-1" role="radiogroup" aria-label="상태">
+  <div class="flex flex-wrap gap-1" role="radiogroup" :aria-label="$t('task.status')">
     <button
       v-for="s in TASK_STATUSES"
       :key="s"
@@ -18,7 +18,7 @@ const model = defineModel<TaskStatus>({ required: true })
       @click="model = s"
     >
       <StatusBadge :status="s" />
-      <span class="sr-only">{{ STATUS_META[s].label }}</span>
+      <span class="sr-only">{{ statusLabel(s) }}</span>
     </button>
   </div>
 </template>

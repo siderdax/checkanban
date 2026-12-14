@@ -3,6 +3,8 @@ import type { CommandPaletteGroup, CommandPaletteItem, NavigationMenuItem } from
 import type { Task } from '#shared/types'
 import { STATUS_META } from '#shared/types'
 
+const { t } = useI18n()
+
 const open = ref(false)
 const route = useRoute()
 const { openNewTask, openTask } = useTaskActions()
@@ -12,15 +14,15 @@ const { projectOf } = useProjects()
 const close = () => { open.value = false }
 
 const links = computed<NavigationMenuItem[][]>(() => [[
-  { label: '보드', icon: 'i-lucide-square-kanban', to: '/', onSelect: close },
-  { label: '목록', icon: 'i-lucide-table-2', to: '/tasks', onSelect: close },
-  { label: '일간', icon: 'i-lucide-calendar-check', to: '/daily', onSelect: close },
-  { label: '주간', icon: 'i-lucide-calendar-range', to: '/weekly', onSelect: close },
-  { label: '캘린더', icon: 'i-lucide-calendar-days', to: '/calendar', onSelect: close },
-  { label: '프로젝트', icon: 'i-lucide-folder-kanban', to: '/projects', onSelect: close }
+  { label: t('nav.board'), icon: 'i-lucide-square-kanban', to: '/', onSelect: close },
+  { label: t('nav.list'), icon: 'i-lucide-table-2', to: '/tasks', onSelect: close },
+  { label: t('nav.daily'), icon: 'i-lucide-calendar-check', to: '/daily', onSelect: close },
+  { label: t('nav.weekly'), icon: 'i-lucide-calendar-range', to: '/weekly', onSelect: close },
+  { label: t('nav.calendar'), icon: 'i-lucide-calendar-days', to: '/calendar', onSelect: close },
+  { label: t('nav.projects'), icon: 'i-lucide-folder-kanban', to: '/projects', onSelect: close }
 ], [
-  { label: '에이전트', icon: 'i-lucide-bot', onSelect: () => { close(); openChat() } },
-  { label: '설정', icon: 'i-lucide-settings', to: '/settings', onSelect: close }
+  { label: t('nav.agent'), icon: 'i-lucide-bot', onSelect: () => { close(); openChat() } },
+  { label: t('nav.settings'), icon: 'i-lucide-settings', to: '/settings', onSelect: close }
 ]])
 
 // Command palette (⌘K): navigation, actions, tasks
@@ -35,22 +37,22 @@ const { data: searchTasks } = useFetch<Task[]>('/api/tasks', {
 
 const groups = computed<CommandPaletteGroup<CommandPaletteItem>[]>(() => [{
   id: 'actions',
-  label: '동작',
+  label: t('cmd.actions'),
   items: [
-    { label: '새 작업', icon: 'i-lucide-plus', kbds: ['n'], onSelect: () => openNewTask() },
-    { label: '에이전트에게 묻기', icon: 'i-lucide-bot', kbds: ['a'], onSelect: () => openChat() }
+    { label: t('common.newTask'), icon: 'i-lucide-plus', kbds: ['n'], onSelect: () => openNewTask() },
+    { label: t('cmd.askAgent'), icon: 'i-lucide-bot', kbds: ['a'], onSelect: () => openChat() }
   ]
 }, {
   id: 'links',
-  label: '이동',
+  label: t('cmd.goto'),
   items: links.value.flat().filter(link => link.to).map(link => ({ label: link.label, icon: link.icon, to: link.to }))
 }, {
   id: 'tasks',
-  label: '작업',
+  label: t('cmd.tasks'),
   items: (searchTasks.value ?? []).map(task => ({
     id: task.id,
-    label: task.title || '(제목 없음)',
-    suffix: [projectOf(task.projectId)?.name, STATUS_META[task.status].label].filter(Boolean).join(' · '),
+    label: task.title || t('common.untitledParen'),
+    suffix: [projectOf(task.projectId)?.name, statusLabel(task.status)].filter(Boolean).join(' · '),
     icon: STATUS_META[task.status].icon,
     onSelect: () => openTask(task.id)
   }))
@@ -93,14 +95,14 @@ watch(() => route.fullPath, close)
 
       <template #default="{ collapsed }">
         <UButton
-          :label="collapsed ? undefined : '새 작업'"
+          :label="collapsed ? undefined : t('common.newTask')"
           icon="i-lucide-plus"
           :square="collapsed"
           block
           data-testid="sidebar-new-task"
           @click="openNewTask(); close()"
         />
-        <UDashboardSearchButton :collapsed="collapsed" label="검색" class="bg-transparent ring-default" />
+        <UDashboardSearchButton :collapsed="collapsed" :label="$t('common.search')" class="bg-transparent ring-default" />
         <UNavigationMenu :collapsed="collapsed" :items="links[0]" orientation="vertical" tooltip />
         <UNavigationMenu :collapsed="collapsed" :items="links[1]" orientation="vertical" tooltip class="mt-auto" />
       </template>
@@ -115,7 +117,7 @@ watch(() => route.fullPath, close)
       :groups="groups"
       :color-mode="false"
       :fuse="{ resultLimit: 30 }"
-      placeholder="작업, 페이지, 동작 검색"
+      :placeholder="$t('cmd.placeholder')"
     />
 
     <slot />

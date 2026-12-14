@@ -3,8 +3,11 @@ import { addDays, isToday, isWeekend, startOfWeek } from 'date-fns'
 
 const { date, pathFor } = useCalendar()
 
-const weekdayFormat = new Intl.DateTimeFormat('ko-KR', { weekday: 'narrow' })
-const weekdays = Array.from({ length: 7 }, (_, index) => weekdayFormat.format(addDays(startOfWeek(new Date(), { weekStartsOn: 1 }), index)))
+const weekdays = computed(() => {
+  const format = new Intl.DateTimeFormat(intlLocale(), { weekday: 'narrow' })
+
+  return Array.from({ length: 7 }, (_, index) => format.format(addDays(startOfWeek(new Date(), { weekStartsOn: 1 }), index)))
+})
 
 // Each month on the six weeks the month view would give it, so they all stand
 // the same height and line up row by row. The days around it stay blank

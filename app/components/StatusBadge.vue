@@ -10,6 +10,6 @@ defineProps<{ status: TaskStatus, size?: 'xs' | 'sm' }>()
     :class="[STATUS_CLASSES[status].soft, size === 'xs' ? 'px-1.5 py-px text-(length:--text-small)' : 'px-2 py-0.5 text-xs']"
   >
     <span class="size-1.5 rounded-full" :class="STATUS_CLASSES[status].dot" />
-    {{ STATUS_META[status].label }}
+    {{ statusLabel(status) }}
   </span>
 </template>

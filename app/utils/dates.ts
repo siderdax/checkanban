@@ -115,15 +115,31 @@ export function eachDay({ start, end }: DateRange): Date[] {
 
 // Constructing a formatter costs far more than formatting with it, and these
 // run once per event chip and per day cell of every rendered week
-const timeFormat = new Intl.DateTimeFormat('ko-KR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-const fullDateFormat = new Intl.DateTimeFormat('ko-KR', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
-const weekdayFormat = new Intl.DateTimeFormat('ko-KR', { weekday: 'short' })
-const monthFormat = new Intl.DateTimeFormat('ko-KR', { month: 'long' })
-const shortMonthFormat = monthFormat
-const shortMonthYearFormat = new Intl.DateTimeFormat('ko-KR', { month: 'short', year: 'numeric' })
+// One set per language: switching it picks the other set, it does not rebuild
+// these
+function makeFormats(locale: string) {
+  return {
+    time: new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
+    fullDate: new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }),
+    weekday: new Intl.DateTimeFormat(locale, { weekday: 'short' }),
+    month: new Intl.DateTimeFormat(locale, { month: 'long' }),
+    shortMonth: new Intl.DateTimeFormat(locale, { month: locale.startsWith('ko') ? 'long' : 'short' }),
+    shortMonthYear: new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric' })
+  }
+}
+
+const formatSets = new Map<string, ReturnType<typeof makeFormats>>()
+
+function formats() {
+  const locale = intlLocale()
+  let set = formatSets.get(locale)
+  if (!set) formatSets.set(locale, set = makeFormats(locale))
+
+  return set
+}
 
 export function formatTime(date: Date): string {
-  return timeFormat.format(date)
+  return formats().time.format(date)
 }
 
 export function formatHour(hour: number): string {
@@ -131,23 +147,23 @@ export function formatHour(hour: number): string {
 }
 
 export function formatDay(date: Date): string {
-  return `${weekdayFormat.format(date)} ${date.getDate()}`
+  return `${formats().weekday.format(date)} ${date.getDate()}`
 }
 
 export function formatFullDate(date: Date): string {
-  return fullDateFormat.format(date)
+  return formats().fullDate.format(date)
 }
 
 export function formatWeekday(date: Date): string {
-  return weekdayFormat.format(date)
+  return formats().weekday.format(date)
 }
 
 export function formatMonth(date: Date): string {
-  return monthFormat.format(date)
+  return formats().month.format(date)
 }
 
 export function formatShortMonth(date: Date): string {
-  return shortMonthFormat.format(date)
+  return formats().shortMonth.format(date)
 }
 
 export interface RangeTitle {
@@ -157,14 +173,15 @@ export interface RangeTitle {
 
 export function formatRangeTitle({ start, end }: DateRange): RangeTitle {
   const last = addDays(end, -1)
-  const year = `${last.getFullYear()}년`
+  const year = tr('calendar.yearLabel', { year: last.getFullYear() })
 
   if (start.getMonth() === last.getMonth()) {
-    return { months: monthFormat.format(start), year }
+    return { months: formats().month.format(start), year }
   }
 
-  const startMonth = (start.getFullYear() !== last.getFullYear() ? shortMonthYearFormat : shortMonthFormat).format(start)
-  const endMonth = shortMonthFormat.format(last)
+  const { shortMonthYear, shortMonth } = formats()
+  const startMonth = (start.getFullYear() !== last.getFullYear() ? shortMonthYear : shortMonth).format(start)
+  const endMonth = shortMonth.format(last)
 
   return { months: `${startMonth} – ${endMonth}`, year }
 }

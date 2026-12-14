@@ -17,9 +17,9 @@ const { openTask } = useTaskActions()
   >
     <div class="flex items-start gap-1.5">
       <p class="line-clamp-3 min-w-0 flex-1 text-(length:--text-mid) font-bold leading-snug" :class="task.title ? 'text-highlighted' : 'text-dimmed'">
-        {{ task.title || '제목 없음' }}
+        {{ task.title || $t('common.untitled') }}
       </p>
-      <UIcon v-if="task.hasBody" name="i-lucide-file-text" class="mt-0.5 size-3 shrink-0 text-dimmed" title="문서 있음" aria-label="문서 있음" />
+      <UIcon v-if="task.hasBody" name="i-lucide-file-text" class="mt-0.5 size-3 shrink-0 text-dimmed" :title="$t('task.hasDoc')" :aria-label="$t('task.hasDoc')" />
     </div>
     <p v-if="task.summary && task.status !== 'done'" class="mt-1 line-clamp-2 text-(length:--text-small) leading-snug text-muted">
       {{ task.summary }}

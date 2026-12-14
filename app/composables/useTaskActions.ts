@@ -42,7 +42,7 @@ export function useTaskActions() {
       if (options.refresh !== false) await refreshAll()
       return task
     } catch (error) {
-      toast.add({ title: '저장 실패', description: errorMessage(error), color: 'error' })
+      toast.add({ title: tr('common.saveFailed'), description: errorMessage(error), color: 'error' })
       throw error
     }
   }
@@ -51,7 +51,7 @@ export function useTaskActions() {
     await $fetch(`/api/tasks/${id}`, { method: 'DELETE' })
     if (peekId.value === id) peekId.value = null
     await refreshAll()
-    toast.add({ title: '삭제했습니다', color: 'neutral', icon: 'i-lucide-trash-2' })
+    toast.add({ title: tr('common.deleted'), color: 'neutral', icon: 'i-lucide-trash-2' })
   }
 
   return {

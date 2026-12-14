@@ -9,9 +9,9 @@ export const PRIMARY_COLORS = {
 export type PrimaryColor = keyof typeof PRIMARY_COLORS
 
 export const COLOR_MODES = [
-  { value: 'light', label: '라이트', icon: 'i-lucide-sun' },
-  { value: 'dark', label: '다크', icon: 'i-lucide-moon' },
-  { value: 'system', label: '시스템', icon: 'i-lucide-monitor' }
+  { value: 'light', key: 'theme.light', icon: 'i-lucide-sun' },
+  { value: 'dark', key: 'theme.dark', icon: 'i-lucide-moon' },
+  { value: 'system', key: 'theme.system', icon: 'i-lucide-monitor' }
 ] as const
 
 const DEFAULT_PRIMARY: PrimaryColor = 'emerald'

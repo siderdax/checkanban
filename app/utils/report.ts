@@ -1,7 +1,7 @@
-import { isWeekend, shortDay } from '#shared/dates'
+import { isWeekend } from '#shared/dates'
 import { STATUS_META, type Activity, type ReportProjectGroup, type ReportTask, type TaskStatus } from '#shared/types'
 
-const label = (status: string | null) => status && status in STATUS_META ? STATUS_META[status as TaskStatus].label : ''
+const label = (status: string | null) => status && status in STATUS_META ? statusLabel(status as TaskStatus) : ''
 
 /** e.g. "개발 중 → 테스트 중 → 완료" from the status activities in range. */
 export function statusPath(activities: Activity[]): string {
@@ -16,13 +16,13 @@ export function statusPath(activities: Activity[]): string {
 
 export function activityTags(item: ReportTask): string[] {
   const tags: string[] = []
-  if (item.activities.some(a => a.kind === 'created')) tags.push('신규')
+  if (item.activities.some(a => a.kind === 'created')) tags.push(tr('report.new'))
   const path = statusPath(item.activities)
   // A single step equal to the current status is already shown by the badge.
-  if (path && (path.includes('→') || path !== STATUS_META[item.task.status].label)) tags.push(path)
+  if (path && (path.includes('→') || path !== statusLabel(item.task.status))) tags.push(path)
   const progress = [...item.activities].reverse().find(a => a.kind === 'progress')
-  if (progress?.toValue && !path.endsWith('완료')) tags.push(`${progress.toValue}%`)
-  if (item.activities.some(a => a.kind === 'body' || a.kind === 'summary') && !item.worklogs.length && !path) tags.push('문서 수정')
+  if (progress?.toValue && !path.endsWith(statusLabel('done'))) tags.push(`${progress.toValue}%`)
+  if (item.activities.some(a => a.kind === 'body' || a.kind === 'summary') && !item.worklogs.length && !path) tags.push(tr('report.docEdited'))
   return tags
 }
 
@@ -45,25 +45,25 @@ export function visibleWeekDays(days: string[], groups: ReportProjectGroup[]): s
 function taskLine(item: ReportTask) {
   const t = item.task
   const progress = t.progress != null && t.status !== 'done' ? ` ${t.progress}%` : ''
-  return `- ${t.title || '(제목 없음)'} — ${STATUS_META[t.status].label}${progress}`
+  return `- ${t.title || tr('common.untitledParen')} — ${statusLabel(t.status)}${progress}`
 }
 
 export function reportMarkdown(title: string, groups: ReportProjectGroup[], options: { withDay?: boolean } = {}): string {
   const lines = [`## ${title}`, '']
-  if (!groups.length) lines.push('- 기록 없음')
+  if (!groups.length) lines.push(`- ${tr('common.noRecords')}`)
   for (const group of groups) {
-    lines.push(`### ${group.project?.name ?? '프로젝트 없음'}`)
+    lines.push(`### ${group.project?.name ?? tr('common.noProject')}`)
     for (const item of group.tasks) {
       lines.push(taskLine(item))
       for (const log of item.worklogs) {
-        const prefix = options.withDay ? `${shortDay(log.date)}: ` : ''
+        const prefix = options.withDay ? `${dayShort(log.date)}: ` : ''
         log.content.split('\n').filter(Boolean).forEach((line, i) => {
           lines.push(`  - ${i === 0 ? prefix : ''}${line}`)
         })
       }
       const path = statusPath(item.activities)
-      if (path) lines.push(`  - 상태: ${path}`)
-      if (completedIn(item) && item.task.summary) lines.push(`  - 수행내역: ${item.task.summary}`)
+      if (path) lines.push(`  - ${tr('report.statusLine', { path })}`)
+      if (completedIn(item) && item.task.summary) lines.push(`  - ${tr('report.summaryLine', { summary: item.task.summary })}`)
     }
     lines.push('')
   }

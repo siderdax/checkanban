@@ -30,6 +30,7 @@
     "@langchain/openai": "^1.8.7",
     "@langchain/vue": "^1.2.16",
     "@nuxt/ui": "^4.13.2",
+    "@nuxtjs/i18n": "10.8.0",
     "@tanstack/vue-table": "8.21.3",
     "@vueuse/core": "^15.1.0",
     "@vueuse/nuxt": "^15.1.0",

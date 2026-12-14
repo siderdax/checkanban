@@ -8,6 +8,8 @@ export interface QuickEvent {
 }
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
+const EN_WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
+const EN_MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 
 interface Span { start: number, end: number }
 
@@ -23,6 +25,31 @@ const DAY_PATTERNS: { re: RegExp, day: (match: RegExpExecArray, now: Date) => Da
     day: (m, now) => {
       const date = new Date(now.getFullYear(), Number(m[1]) - 1, Number(m[2]))
       return date < startOfDay(now) ? new Date(now.getFullYear() + 1, Number(m[1]) - 1, Number(m[2])) : date
+    }
+  },
+  {
+    // Dec 20, December 20th — this year, or next year once the date has passed
+    re: /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b/i,
+    day: (m, now) => {
+      const month = EN_MONTHS.indexOf(m[1]!.toLowerCase())
+      const date = new Date(now.getFullYear(), month, Number(m[2]))
+      return date < startOfDay(now) ? new Date(now.getFullYear() + 1, month, Number(m[2])) : date
+    }
+  },
+  { re: /\btoday\b/i, day: (_, now) => startOfDay(now) },
+  { re: /\bday after tomorrow\b/i, day: (_, now) => addDays(startOfDay(now), 2) },
+  { re: /\btomorrow\b/i, day: (_, now) => addDays(startOfDay(now), 1) },
+  {
+    // (this|next) friday — a bare weekday is the next one, today included
+    re: /\b(?:(this|next)\s+)?(sun|mon|tue|wed|thu|fri|sat)(?:day|sday|nesday|rsday|urday)?\b/i,
+    day: (m, now) => {
+      const target = EN_WEEKDAYS.indexOf(m[2]!.toLowerCase())
+      const today = startOfDay(now)
+      if (m[1]) {
+        const monday = addDays(today, -((today.getDay() + 6) % 7))
+        return addDays(monday, (target + 6) % 7 + (m[1].toLowerCase() === 'this' ? 0 : 7))
+      }
+      return addDays(today, (target - today.getDay() + 7) % 7)
     }
   },
   { re: /오늘/, day: (_, now) => startOfDay(now) },
@@ -51,6 +78,21 @@ const TIME = String.raw`(오전|오후|아침|저녁|밤)?\s*(\d{1,2})(?::(\d{2}
 const RANGE_RE = new RegExp(`${TIME}\\s*(?:~|-|부터)\\s*${TIME}(?:\\s*까지)?`)
 const TIME_RE = new RegExp(`${TIME}(?:\\s*에)?`)
 
+// 3pm, 3:30 pm — the meridiem is what tells it apart from a stray number
+const EN_CLOCK = String.raw`(\d{1,2})(?::(\d{2}))?`
+const EN_RANGE_RE = new RegExp(`(?:from\\s+)?${EN_CLOCK}\\s*(am|pm)?\\s*(?:-|–|~|to|until)\\s*${EN_CLOCK}\\s*(am|pm)\\b`, 'i')
+const EN_TIME_RE = new RegExp(`(?:at\\s+)?${EN_CLOCK}\\s*(am|pm)\\b`, 'i')
+
+function enMinutes(hourText: string, minuteText: string | undefined, meridiem: string): number | null {
+  let hour = Number(hourText)
+  const minute = minuteText ? Number(minuteText) : 0
+  if (hour < 1 || hour > 12 || minute > 59) return null
+  const pm = meridiem.toLowerCase() === 'pm'
+  if (pm && hour < 12) hour += 12
+  if (!pm && hour === 12) hour = 0
+  return hour * 60 + minute
+}
+
 function toMinutes(m: RegExpExecArray, offset: number): number | null {
   const meridiem = m[offset]
   let hour = Number(m[offset + 1])
@@ -67,7 +109,7 @@ function strip(text: string, spans: Span[]): string {
   for (const span of [...spans].sort((a, b) => b.start - a.start)) {
     result = `${result.slice(0, span.start)} ${result.slice(span.end)}`
   }
-  return result.replace(/\s+/g, ' ').replace(/^\s*(에|에서|부터)\s+/, '').trim()
+  return result.replace(/\s+/g, ' ').replace(/^\s*(에|에서|부터|at|on|from|to)\s+/i, '').replace(/\s+(at|on|from|to|by)$/i, '').trim()
 }
 
 /**
@@ -98,8 +140,19 @@ export async function parseQuickEvent(text: string, now = new Date()): Promise<Q
   let endMinutes: number | null = null
   let timeSpan: Span | null = null
 
-  const range = RANGE_RE.exec(rest)
-  if (range) {
+  const enRange = EN_RANGE_RE.exec(rest)
+  const enTime = enRange ? null : EN_TIME_RE.exec(rest)
+  const range = enRange || enTime ? null : RANGE_RE.exec(rest)
+  if (enRange) {
+    // "3-5pm": the first end takes the meridiem of the second
+    startMinutes = enMinutes(enRange[1]!, enRange[2], enRange[3] ?? enRange[6]!)
+    endMinutes = enMinutes(enRange[4]!, enRange[5], enRange[6]!)
+    if (startMinutes != null && endMinutes != null && endMinutes <= startMinutes) startMinutes -= 12 * 60
+    timeSpan = { start: enRange.index, end: enRange.index + enRange[0].length }
+  } else if (enTime) {
+    startMinutes = enMinutes(enTime[1]!, enTime[2], enTime[3]!)
+    timeSpan = { start: enTime.index, end: enTime.index + enTime[0].length }
+  } else if (range) {
     startMinutes = toMinutes(range, 1)
     endMinutes = toMinutes(range, 6)
     if (endMinutes != null && startMinutes != null && endMinutes <= startMinutes && endMinutes < 12 * 60) endMinutes += 12 * 60

@@ -231,7 +231,7 @@ onMounted(async () => {
         :style="{ ...gridStyle, gridTemplateRows: `repeat(${allDayLanes}, ${ALL_DAY_LANE_HEIGHT}px)` }"
       >
         <span class="row-span-full self-center text-[10px] text-dimmed text-end pe-2">
-          종일
+          {{ $t('calendar.allDayShort') }}
         </span>
 
         <!-- The day the gesture started on, behind the bars so they keep

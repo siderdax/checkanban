@@ -32,7 +32,6 @@ interface Gesture {
 // the pointer
 const DEFAULT_HOUR = 9
 // What an unnamed draft is called, on the ghost and once it is saved
-export const DEFAULT_TITLE = '새 일정'
 
 const _useEventDraft = () => {
   const { view, date, pathFor } = useCalendar()
@@ -131,7 +130,7 @@ const _useEventDraft = () => {
     addEvent({
       id: crypto.randomUUID(),
       calendarId: draft.value.calendarId,
-      title: draft.value.title || DEFAULT_TITLE,
+      title: draft.value.title || defaultTitle(),
       description: draft.value.description || undefined,
       start: toLocalISO(draft.value.start),
       end: toLocalISO(draft.value.end),

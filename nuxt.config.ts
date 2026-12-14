@@ -1,7 +1,23 @@
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-13',
   devtools: { enabled: false },
-  modules: ['@nuxt/ui', '@vueuse/nuxt', 'nuxt-auth-utils'],
+  modules: ['@nuxt/ui', '@vueuse/nuxt', 'nuxt-auth-utils', '@nuxtjs/i18n'],
+  i18n: {
+    locales: [
+      { code: 'ko', name: '한국어', language: 'ko-KR', file: 'ko.json' },
+      { code: 'en', name: 'English', language: 'en-US', file: 'en.json' }
+    ],
+    defaultLocale: 'ko',
+    strategy: 'no_prefix',
+    langDir: 'locales',
+    detectBrowserLanguage: {
+      useCookie: true,
+      cookieKey: 'chickanban_locale',
+      redirectOn: 'root',
+      alwaysRedirect: false,
+      fallbackLocale: 'ko'
+    }
+  },
   css: ['~/assets/css/main.css'],
   // Calendar prev/next slides (see main.css ::view-transition rules)
   experimental: { viewTransition: true },

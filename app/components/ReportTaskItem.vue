@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { shortDay } from '#shared/dates'
 import type { ReportTask } from '#shared/types'
 
 const props = defineProps<{ item: ReportTask, showDay?: boolean, day?: string }>()
@@ -16,7 +15,7 @@ const completed = computed(() => completedIn({ ...props.item, activities: activi
     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
       <StatusBadge :status="item.task.status" size="xs" />
       <button type="button" class="min-w-0 text-left text-sm font-bold hover:text-primary hover:underline" @click="openTask(item.task.id)">
-        {{ item.task.title || '제목 없음' }}
+        {{ item.task.title || $t('common.untitled') }}
       </button>
       <span v-for="tag in tags" :key="tag" class="rounded bg-elevated px-1.5 py-px text-(length:--text-small) text-muted">{{ tag }}</span>
       <span v-if="item.task.progress != null && item.task.status !== 'done'" class="font-mono text-(length:--text-small) text-dimmed">{{ item.task.progress }}%</span>
@@ -25,7 +24,7 @@ const completed = computed(() => completedIn({ ...props.item, activities: activi
       <li v-for="log in worklogs" :key="log.id" class="flex gap-2 text-sm text-toned">
         <span class="mt-2 size-1 shrink-0 rounded-full bg-(--ui-text-dimmed)" />
         <span class="whitespace-pre-wrap">
-          <span v-if="showDay" class="me-1 text-xs font-bold text-muted tabular-nums">{{ shortDay(log.date) }}</span>{{ log.content }}
+          <span v-if="showDay" class="me-1 text-xs font-bold text-muted tabular-nums">{{ dayShort(log.date) }}</span>{{ log.content }}
         </span>
       </li>
       <li v-if="completed && item.task.summary" class="flex gap-2 text-sm text-muted">

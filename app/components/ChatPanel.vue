@@ -2,6 +2,8 @@
 import { useStream } from '@langchain/vue'
 import type { ChatMessage } from '../utils/chat'
 
+const { t } = useI18n()
+
 type RawChatMessage = {
   id?: string
   type?: string
@@ -55,7 +57,7 @@ const status = computed<'ready' | 'submitted' | 'streaming' | 'error'>(() => {
 const assistantProps = { side: 'left' as const, variant: 'naked' as const, avatar: { icon: 'i-lucide-bot' } }
 const userProps = { side: 'right' as const, variant: 'soft' as const }
 
-const suggestions = ['오늘 한 일 정리해줘', '이번 주 주간 리포트', '마감 지난 작업']
+const suggestions = computed(() => [t('chat.suggestion1'), t('chat.suggestion2'), t('chat.suggestion3')])
 
 function submit(text: string) {
   errorText.value = ''
@@ -79,7 +81,7 @@ async function copyMessage(message: ChatMessage) {
   const text = message.parts.filter(p => p.type === 'text').map(p => p.text).join('\n').trim()
   if (!text) return
   await navigator.clipboard.writeText(text)
-  toast.add({ title: '복사됨', color: 'neutral' })
+  toast.add({ title: t('common.copied'), color: 'neutral' })
 }
 
 onMounted(async () => {
@@ -100,9 +102,9 @@ onMounted(async () => {
     <div class="flex items-center justify-between gap-2 border-b border-default px-4 py-2">
       <div class="flex items-center gap-2 text-xs text-muted">
         <span class="size-2 rounded-full" :class="agentOnline ? 'bg-green-500' : 'bg-stone-400'" />
-        {{ agentOnline ? '연결됨' : '오프라인' }}
+        {{ agentOnline ? $t('chat.connected') : $t('chat.offline') }}
       </div>
-      <UButton icon="i-lucide-rotate-ccw" label="새 대화" color="neutral" variant="ghost" size="xs" @click="resetChat" />
+      <UButton icon="i-lucide-rotate-ccw" :label="$t('chat.newChat')" color="neutral" variant="ghost" size="xs" @click="resetChat" />
     </div>
 
     <UAlert v-if="errorText" class="m-3" color="error" variant="subtle" icon="i-lucide-circle-alert" :description="errorText" />
@@ -119,7 +121,7 @@ onMounted(async () => {
         data-testid="chat-messages"
       >
         <template #indicator>
-          <UChatShimmer text="생각 중…" class="text-sm" />
+          <UChatShimmer :text="$t('chat.thinking')" class="text-sm" />
         </template>
         <template #content="{ message, streaming }">
           <template v-for="(part, index) in message.parts" :key="`${message.id}-${index}`">
@@ -144,7 +146,7 @@ onMounted(async () => {
             color="neutral"
             variant="ghost"
             size="xs"
-            aria-label="복사"
+            :aria-label="$t('common.copy')"
             @click="copyMessage(message)"
           />
         </template>
@@ -159,7 +161,7 @@ onMounted(async () => {
     </div>
 
     <div class="border-t border-default p-3">
-      <ChatComposer v-model="input" :status="status" placeholder="무엇이든 요청하세요" @submit="onSubmit" @stop="stream.stop()" @reload="retry" />
+      <ChatComposer v-model="input" :status="status" :placeholder="$t('chat.placeholder')" @submit="onSubmit" @stop="stream.stop()" @reload="retry" />
     </div>
   </div>
 </template>

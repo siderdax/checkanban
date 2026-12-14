@@ -17,7 +17,7 @@ const content = ref('')
 const saving = ref(false)
 
 const items = computed(() => (tasks.value ?? []).map(t => ({
-  label: t.title || '(제목 없음)',
+  label: t.title || tr('common.untitledParen'),
   value: t.id,
   suffix: projectOf(t.projectId)?.name
 })))
@@ -30,7 +30,7 @@ async function submit() {
     content.value = ''
     await refreshAll()
   } catch (error) {
-    toast.add({ title: '기록 실패', description: errorMessage(error), color: 'error' })
+    toast.add({ title: tr('worklog.failed'), description: errorMessage(error), color: 'error' })
   } finally {
     saving.value = false
   }
@@ -43,10 +43,10 @@ async function submit() {
       v-model="taskId"
       :items="items"
       value-key="value"
-      placeholder="작업 선택"
+      :placeholder="$t('worklog.selectTask')"
       size="sm"
       class="w-full sm:w-64"
-      :search-input="{ placeholder: '작업 검색' }"
+      :search-input="{ placeholder: $t('worklog.searchTask') }"
     />
     <UTextarea
       v-model="content"
@@ -54,11 +54,11 @@ async function submit() {
       :rows="1"
       :maxrows="6"
       size="sm"
-      placeholder="한 일"
+      :placeholder="$t('worklog.whatDone')"
       class="flex-1"
       @keydown.meta.enter.prevent="submit"
       @keydown.ctrl.enter.prevent="submit"
     />
-    <UButton type="submit" label="기록" size="sm" :loading="saving" :disabled="!taskId || !content.trim()" />
+    <UButton type="submit" :label="$t('common.record')" size="sm" :loading="saving" :disabled="!taskId || !content.trim()" />
   </form>
 </template>

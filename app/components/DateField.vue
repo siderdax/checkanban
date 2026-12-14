@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { CalendarDate, parseDate } from '@internationalized/date'
-import { shortDay } from '#shared/dates'
 
 const model = defineModel<string | null>({ default: null })
 withDefaults(defineProps<{ placeholder?: string, clearable?: boolean, size?: 'xs' | 'sm' | 'md' }>(), {
-  placeholder: '날짜 없음',
+  placeholder: undefined,
   clearable: true,
   size: 'sm'
 })
@@ -27,7 +26,7 @@ const calendarValue = computed({
         variant="ghost"
         :size="size"
         icon="i-lucide-calendar"
-        :label="model ? shortDay(model) : placeholder"
+        :label="model ? dayShort(model) : (placeholder ?? $t('task.noDate'))"
         :class="model ? '' : 'text-dimmed'"
       />
       <template #content>
@@ -41,7 +40,7 @@ const calendarValue = computed({
       variant="ghost"
       size="xs"
       square
-      aria-label="지우기"
+      :aria-label="$t('common.clear')"
       @click="model = null"
     />
   </div>

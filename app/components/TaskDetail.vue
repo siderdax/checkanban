@@ -2,6 +2,8 @@
 import type { TaskPatchInput } from '#shared/schemas'
 import type { TaskDetail, Worklog } from '#shared/types'
 
+const { t } = useI18n()
+
 const props = defineProps<{ taskId: string }>()
 const emit = defineEmits<{ deleted: [] }>()
 
@@ -111,14 +113,14 @@ async function remove() {
 async function copyLink() {
   if (!task.value) return
   await navigator.clipboard.writeText(`${window.location.origin}/tasks/${task.value.id}`)
-  toast.add({ title: '링크 복사됨', icon: 'i-lucide-link', color: 'neutral' })
+  toast.add({ title: t('task.linkCopied'), icon: 'i-lucide-link', color: 'neutral' })
 }
 
 defineExpose({ copyLink, askDelete: () => { confirmDelete.value = true } })
 </script>
 
 <template>
-  <div v-if="error" class="p-8 text-center text-sm text-muted">작업을 찾을 수 없습니다.</div>
+  <div v-if="error" class="p-8 text-center text-sm text-muted">{{ $t('task.notFound') }}</div>
   <div v-else-if="!task && status === 'pending'" class="space-y-3 p-2">
     <USkeleton class="h-8 w-2/3" />
     <USkeleton class="h-4 w-1/2" />
@@ -129,7 +131,7 @@ defineExpose({ copyLink, askDelete: () => { confirmDelete.value = true } })
     <textarea
       v-model="title"
       rows="1"
-      placeholder="제목 없음"
+      :placeholder="$t('common.untitled')"
       class="field-sizing-content w-full resize-none bg-transparent text-2xl font-extrabold text-highlighted outline-none placeholder:text-dimmed"
       data-testid="task-title"
       @blur="saveTitle"
@@ -137,34 +139,34 @@ defineExpose({ copyLink, askDelete: () => { confirmDelete.value = true } })
     />
 
     <dl class="mt-4 grid grid-cols-[6.5rem_1fr] items-center gap-x-2 gap-y-2 text-sm">
-      <dt class="flex items-center gap-1.5 text-muted"><UIcon name="i-lucide-circle-dot" class="size-4" />상태</dt>
+      <dt class="flex items-center gap-1.5 text-muted"><UIcon name="i-lucide-circle-dot" class="size-4" />{{ $t('task.status') }}</dt>
       <dd><StatusPicker v-model="statusModel" /></dd>
 
-      <dt class="flex items-center gap-1.5 text-muted"><UIcon name="i-lucide-folder" class="size-4" />프로젝트</dt>
+      <dt class="flex items-center gap-1.5 text-muted"><UIcon name="i-lucide-folder" class="size-4" />{{ $t('common.projectLabel') }}</dt>
       <dd class="flex items-center gap-2">
         <ProjectPicker v-model="projectModel" />
       </dd>
 
-      <dt class="flex items-center gap-1.5 text-muted"><UIcon name="i-lucide-calendar" class="size-4" />마감일</dt>
+      <dt class="flex items-center gap-1.5 text-muted"><UIcon name="i-lucide-calendar" class="size-4" />{{ $t('task.dueShort') }}</dt>
       <dd class="flex flex-wrap items-center gap-1">
         <DateField v-model="dueModel" />
         <template v-if="task.dueEndDate">
           <span class="text-dimmed">~</span>
-          <DateField v-model="dueEndModel" placeholder="종료일" />
+          <DateField v-model="dueEndModel" :placeholder="$t('task.endDate')" />
         </template>
         <DueLabel v-if="task.status !== 'done'" :due="task.dueEndDate ?? task.dueDate" class="ms-1" />
       </dd>
 
-      <dt class="flex items-center gap-1.5 text-muted"><UIcon name="i-lucide-gauge" class="size-4" />진행률</dt>
+      <dt class="flex items-center gap-1.5 text-muted"><UIcon name="i-lucide-gauge" class="size-4" />{{ $t('task.progress') }}</dt>
       <dd class="flex items-center gap-3">
         <USlider v-model="progress" :step="5" :min="0" :max="100" size="sm" class="max-w-60" :class="task.progress == null ? 'opacity-40' : ''" />
         <span class="w-10 font-mono text-xs tabular-nums" :class="task.progress == null ? 'text-dimmed' : ''">
           {{ task.progress == null ? '—' : `${task.progress}%` }}
         </span>
-        <UButton v-if="task.progress != null" icon="i-lucide-x" color="neutral" variant="ghost" size="xs" square aria-label="진행률 지우기" @click="clearProgress" />
+        <UButton v-if="task.progress != null" icon="i-lucide-x" color="neutral" variant="ghost" size="xs" square :aria-label="$t('task.clearProgress')" @click="clearProgress" />
       </dd>
 
-      <dt class="flex items-center gap-1.5 self-start pt-1.5 text-muted"><UIcon name="i-lucide-list-checks" class="size-4" />수행내역</dt>
+      <dt class="flex items-center gap-1.5 self-start pt-1.5 text-muted"><UIcon name="i-lucide-list-checks" class="size-4" />{{ $t('task.summary') }}</dt>
       <dd>
         <UTextarea
           v-model="summary"
@@ -172,7 +174,7 @@ defineExpose({ copyLink, askDelete: () => { confirmDelete.value = true } })
           :rows="1"
           :maxrows="6"
           variant="ghost"
-          placeholder="비어 있음"
+          :placeholder="$t('common.emptyValue')"
           class="w-full"
           :ui="{ base: 'px-2' }"
           data-testid="task-summary"
@@ -191,18 +193,18 @@ defineExpose({ copyLink, askDelete: () => { confirmDelete.value = true } })
     <ActivityList :activities="task.activities" class="mt-6" />
 
     <div class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-default pt-3 text-xs text-dimmed">
-      <span>생성 {{ new Date(task.createdAt).toLocaleString('ko-KR') }}</span>
-      <span>수정 {{ relativeTime(task.updatedAt) }}</span>
-      <span v-if="saving" class="text-primary">저장 중…</span>
+      <span>{{ $t('task.created', { date: new Date(task.createdAt).toLocaleString(intlLocale()) }) }}</span>
+      <span>{{ $t('task.modified', { time: relativeTime(task.updatedAt) }) }}</span>
+      <span v-if="saving" class="text-primary">{{ $t('common.saving') }}</span>
     </div>
 
-    <UModal v-model:open="confirmDelete" title="작업 삭제" :ui="{ footer: 'justify-end' }">
+    <UModal v-model:open="confirmDelete" :title="$t('task.deleteTitle')" :ui="{ footer: 'justify-end' }">
       <template #body>
-        <p class="text-sm">“{{ task.title || '제목 없음' }}”을(를) 삭제할까요? 작업 일지도 함께 삭제됩니다.</p>
+        <p class="text-sm">{{ $t('task.deleteBody', { title: task.title || $t('common.untitled') }) }}</p>
       </template>
       <template #footer>
-        <UButton label="취소" color="neutral" variant="ghost" @click="confirmDelete = false" />
-        <UButton label="삭제" color="error" data-testid="confirm-delete" @click="remove" />
+        <UButton :label="$t('common.cancel')" color="neutral" variant="ghost" @click="confirmDelete = false" />
+        <UButton :label="$t('common.delete')" color="error" data-testid="confirm-delete" @click="remove" />
       </template>
     </UModal>
   </article>

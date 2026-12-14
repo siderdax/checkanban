@@ -56,18 +56,18 @@ if (props.event) {
 // An event keeps its name, clearing the field is a slip rather than a rename;
 // a draft has none yet and takes the one its ghost is showing
 const formSchema = z.object({
-  title: props.event ? z.string().min(1, '제목을 입력하세요').max(200) : z.string().max(200),
-  calendarId: z.string().min(1, '캘린더를 선택하세요'),
-  startDate: z.instanceof(CalendarDate, { error: '시작일을 입력하세요' }),
-  startTime: z.instanceof(Time, { error: '시작 시각을 입력하세요' }),
-  endDate: z.instanceof(CalendarDate, { error: '종료일을 입력하세요' }),
-  endTime: z.instanceof(Time, { error: '종료 시각을 입력하세요' }),
+  title: props.event ? z.string().min(1, tr('calendar.titleRequired')).max(200) : z.string().max(200),
+  calendarId: z.string().min(1, tr('calendar.calendarRequired')),
+  startDate: z.instanceof(CalendarDate, { error: tr('calendar.startDateRequired') }),
+  startTime: z.instanceof(Time, { error: tr('calendar.startTimeRequired') }),
+  endDate: z.instanceof(CalendarDate, { error: tr('calendar.endDateRequired') }),
+  endTime: z.instanceof(Time, { error: tr('calendar.endTimeRequired') }),
   allDay: z.boolean(),
   description: z.string().max(1000).optional()
 }).refine(data => !data.startDate || !data.endDate || (data.allDay
   ? data.endDate.compare(data.startDate) >= 0
   : toDateTime(data.endDate, data.endTime) > toDateTime(data.startDate, data.startTime)), {
-  error: '종료가 시작보다 빠릅니다',
+  error: tr('calendar.endBeforeStart'),
   path: ['endDate']
 })
 
@@ -110,7 +110,7 @@ const startsDate = useTemplateRef('startsDate')
 const endsDate = useTemplateRef('endsDate')
 
 const calendarItems = computed(() => calendars.value.map(calendar => ({
-  label: calendar.name,
+  label: calendarName(calendar),
   value: calendar.id,
   dot: calendarDotClasses[calendar.color]
 })))
@@ -226,7 +226,7 @@ watch(
       >
         <UInput
           v-model="state.title"
-          :placeholder="DEFAULT_TITLE"
+          :placeholder="defaultTitle()"
           autofocus
           variant="none"
           :maxlength="100"
@@ -243,7 +243,7 @@ watch(
               variant="soft"
               size="sm"
               trailing-icon="i-lucide-chevrons-up-down"
-              aria-label="캘린더"
+              :aria-label="$t('calendar.calendars')"
               class="-me-2"
               :content="{ position: 'item-aligned', align: 'start' }"
               :ui="{ base: 'rounded-sm', content: 'min-w-fit' }"
@@ -266,14 +266,14 @@ watch(
     <!-- The inspector's own shape: a label column stating each field,
       the value beside it as text until it is focused -->
     <div class="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 px-3 py-2 rounded-md bg-(--control-bg)">
-      <span class="text-sm text-muted text-end w-16">하루 종일</span>
+      <span class="text-sm text-muted text-end w-16">{{ $t('calendar.allDay') }}</span>
       <UCheckbox
         v-model="state.allDay"
-        aria-label="하루 종일"
+        :aria-label="$t('calendar.allDay')"
         class="justify-self-start"
       />
 
-      <span class="text-sm text-muted text-end w-16">시작</span>
+      <span class="text-sm text-muted text-end w-16">{{ $t('calendar.start') }}</span>
       <div class="flex items-center gap-2">
         <UInputDate
           ref="startsDate"
@@ -287,7 +287,7 @@ watch(
                 variant="link"
                 size="xs"
                 icon="i-lucide-calendar"
-                aria-label="시작일 선택"
+                :aria-label="$t('calendar.pickStartDate')"
                 class="p-0 rounded-xs"
               />
 
@@ -307,12 +307,12 @@ watch(
           v-model="state.startTime"
           variant="none"
           :hour-cycle="24"
-          aria-label="시작 시각"
+          :aria-label="$t('calendar.startTime')"
           :ui="{ base: 'p-0' }"
         />
       </div>
 
-      <span class="text-sm text-muted text-end w-16">종료</span>
+      <span class="text-sm text-muted text-end w-16">{{ $t('calendar.end') }}</span>
       <UFormField name="endDate">
         <div class="flex items-center gap-2">
           <UInputDate
@@ -327,7 +327,7 @@ watch(
                   variant="link"
                   size="xs"
                   icon="i-lucide-calendar"
-                  aria-label="종료일 선택"
+                  :aria-label="$t('calendar.pickEndDate')"
                   class="p-0 rounded-xs"
                 />
 
@@ -347,7 +347,7 @@ watch(
             v-model="state.endTime"
             variant="none"
             :hour-cycle="24"
-            aria-label="종료 시각"
+            :aria-label="$t('calendar.endTime')"
             :ui="{ base: 'p-0' }"
           />
         </div>
@@ -358,7 +358,7 @@ watch(
       <UFormField name="description">
         <UTextarea
           v-model="state.description"
-          placeholder="메모"
+          :placeholder="$t('calendar.notes')"
           variant="none"
           :maxlength="1000"
           :rows="2"
@@ -373,7 +373,7 @@ watch(
     <UButton
       v-if="event"
       icon="i-lucide-trash-2"
-      label="일정 삭제"
+      :label="$t('calendar.deleteEvent')"
       color="error"
       variant="soft"
       size="sm"

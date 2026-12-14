@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { addDays, isDayKey, longDay } from '#shared/dates'
+import { addDays, isDayKey } from '#shared/dates'
 import type { DailyReport } from '#shared/types'
 
-useHead({ title: '일간 · Chickanban' })
+const { t } = useI18n()
+
+useHead({ title: () => `${t('nav.daily')} · Chickanban` })
 
 const route = useRoute()
 const router = useRouter()
@@ -22,8 +24,8 @@ const { data: report, status } = useFetch<DailyReport>('/api/reports/daily', {
 
 async function copy() {
   if (!report.value) return
-  await navigator.clipboard.writeText(reportMarkdown(longDay(report.value.date), report.value.groups))
-  toast.add({ title: '마크다운 복사됨', icon: 'i-lucide-clipboard-check', color: 'neutral' })
+  await navigator.clipboard.writeText(reportMarkdown(dayLong(report.value.date), report.value.groups))
+  toast.add({ title: t('daily.markdownCopied'), icon: 'i-lucide-clipboard-check', color: 'neutral' })
 }
 
 defineShortcuts({
@@ -36,22 +38,22 @@ defineShortcuts({
 <template>
   <UDashboardPanel id="daily">
     <template #header>
-      <UDashboardNavbar title="일간">
+      <UDashboardNavbar :title="$t('nav.daily')">
         <template #leading>
           <UDashboardSidebarCollapse />
         </template>
         <template #right>
-          <UTooltip text="마크다운 복사">
-            <UButton icon="i-lucide-clipboard-copy" color="neutral" variant="ghost" square aria-label="마크다운 복사" @click="copy" />
+          <UTooltip :text="$t('daily.copyMarkdown')">
+            <UButton icon="i-lucide-clipboard-copy" color="neutral" variant="ghost" square :aria-label="$t('daily.copyMarkdown')" @click="copy" />
           </UTooltip>
         </template>
       </UDashboardNavbar>
       <UDashboardToolbar>
         <template #left>
-          <UButton icon="i-lucide-chevron-left" color="neutral" variant="ghost" size="sm" square aria-label="전날" @click="date = addDays(date, -1)" />
-          <DayPicker v-model="date" :label="longDay(date)" />
-          <UButton icon="i-lucide-chevron-right" color="neutral" variant="ghost" size="sm" square aria-label="다음날" @click="date = addDays(date, 1)" />
-          <UButton v-if="date !== today" label="오늘" color="neutral" variant="subtle" size="xs" @click="date = today" />
+          <UButton icon="i-lucide-chevron-left" color="neutral" variant="ghost" size="sm" square :aria-label="$t('daily.prevDay')" @click="date = addDays(date, -1)" />
+          <DayPicker v-model="date" :label="dayLong(date)" />
+          <UButton icon="i-lucide-chevron-right" color="neutral" variant="ghost" size="sm" square :aria-label="$t('daily.nextDay')" @click="date = addDays(date, 1)" />
+          <UButton v-if="date !== today" :label="$t('common.today')" color="neutral" variant="subtle" size="xs" @click="date = today" />
         </template>
         <template #right>
           <ReportStats v-if="report" :stats="report.stats" class="hidden sm:flex" />
@@ -67,12 +69,12 @@ defineShortcuts({
           <USkeleton v-for="i in 3" :key="i" class="h-12 w-full" />
         </div>
 
-        <UEmpty v-else-if="report && !report.groups.length" icon="i-lucide-calendar-x" title="기록 없음" variant="naked" />
+        <UEmpty v-else-if="report && !report.groups.length" icon="i-lucide-calendar-x" :title="$t('common.noRecords')" variant="naked" />
 
         <section v-for="group in report?.groups ?? []" :key="group.project?.id ?? 'none'" data-testid="report-group">
           <h3 class="mb-1 flex items-center gap-2">
             <ProjectBadge v-if="group.project" :project="group.project" />
-            <span v-else class="text-xs font-bold text-muted">프로젝트 없음</span>
+            <span v-else class="text-xs font-bold text-muted">{{ $t('common.noProject') }}</span>
           </h3>
           <ul class="divide-y divide-default">
             <ReportTaskItem v-for="item in group.tasks" :key="item.task.id" :item="item" />

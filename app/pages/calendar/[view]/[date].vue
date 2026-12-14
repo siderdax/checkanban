@@ -2,6 +2,8 @@
 import { parseDate } from '@internationalized/date'
 import type { TabsItem } from '@nuxt/ui'
 
+const { t } = useI18n()
+
 definePageMeta({
   // Date changes update the mounted view in place, the default key would
   // remount the page (and reset the month view scroll) on every URL sync
@@ -27,7 +29,7 @@ definePageMeta({
   }]
 })
 
-useHead({ title: '캘린더 · Chickanban' })
+useHead({ title: () => `${t('nav.calendar')} · Chickanban` })
 
 const { view, date, title, monthLabelsVisible, prevDate, nextDate, pathFor, setDirection } = useCalendar()
 // Mini calendar and calendar list on small screens (the column beside the grid on `lg`)
@@ -36,12 +38,12 @@ const route = useRoute()
 watch(() => route.fullPath, () => { calendarsOpen.value = false })
 const { online, queue } = useCalendarEvents()
 
-const views = [
-  { label: '일', value: 'day' },
-  { label: '주', value: 'week' },
-  { label: '월', value: 'month' },
-  { label: '년', value: 'year' }
-] satisfies TabsItem[]
+const views = computed(() => [
+  { label: t('calendar.day'), value: 'day' },
+  { label: t('calendar.week'), value: 'week' },
+  { label: t('calendar.month'), value: 'month' },
+  { label: t('calendar.year'), value: 'year' }
+] satisfies TabsItem[])
 
 // The room the title has, handed to the month labels that dock on it so they
 // cut off where it does rather than running under the switcher
@@ -59,7 +61,7 @@ function onViewChange(value: string | number) {
   <!-- The calendar's own column: new event, mini calendar, calendars (projects) -->
   <aside class="hidden w-64 shrink-0 flex-col gap-3 overflow-y-auto border-e border-default p-2 lg:flex">
     <div class="flex items-center justify-between ps-2.5 pt-1">
-      <span class="text-sm font-bold text-highlighted">일정</span>
+      <span class="text-sm font-bold text-highlighted">{{ $t('calendar.events') }}</span>
       <NewEventMenu />
     </div>
     <CalendarMini />
@@ -67,7 +69,7 @@ function onViewChange(value: string | number) {
     <CalendarList />
   </aside>
 
-  <USlideover v-model:open="calendarsOpen" side="left" title="캘린더" :ui="{ content: 'max-w-xs', body: 'flex flex-col gap-3 p-2' }">
+  <USlideover v-model:open="calendarsOpen" side="left" :title="$t('calendar.calendars')" :ui="{ content: 'max-w-xs', body: 'flex flex-col gap-3 p-2' }">
     <template #body>
       <CalendarMini />
       <USeparator />
@@ -119,7 +121,7 @@ function onViewChange(value: string | number) {
           class="flex items-baseline gap-1.5 text-xl sm:text-2xl tracking-tight min-w-0 flex-1 transition-opacity duration-0"
           :class="view === 'month' && monthLabelsVisible ? 'opacity-0 delay-150' : 'opacity-100'"
         >
-          <span class="font-normal text-muted hidden sm:inline">{{ title.year }}</span>
+          <span class="font-normal text-muted hidden sm:inline" :class="{ 'order-2': $i18n.locale === 'en' }">{{ title.year }}</span>
           <span class="font-bold text-highlighted truncate">{{ title.months }}</span>
         </h1>
       </div>
@@ -156,53 +158,53 @@ function onViewChange(value: string | number) {
           color="neutral"
           variant="soft"
           size="sm"
-          aria-label="캘린더"
+          :aria-label="$t('calendar.calendars')"
           class="lg:hidden"
           @click="calendarsOpen = true"
         />
         <UTooltip
           v-if="!online"
-          text="변경은 기기에 보관했다가 다시 연결되면 반영합니다"
+          :text="$t('calendar.offlineHint')"
         >
           <UBadge
             icon="i-lucide-cloud-off"
             color="warning"
             variant="soft"
-            :label="queue.length ? `오프라인 (${queue.length})` : '오프라인'"
+            :label="queue.length ? $t('calendar.offlineCount', { n: queue.length }) : $t('calendar.offline')"
           />
         </UTooltip>
 
         <UTheme :props="{ button: { color: 'neutral', variant: 'subtle', size: 'sm' } }">
           <div class="flex items-center gap-1">
             <UTooltip
-              text="이전"
+              :text="$t('calendar.prev')"
               :kbds="['arrowleft']"
             >
               <UButton
                 icon="i-lucide-chevron-left"
-                aria-label="이전"
+                :aria-label="$t('calendar.prev')"
                 prefetch-on="interaction"
                 :to="pathFor(prevDate)"
                 @click="setDirection('left')"
               />
             </UTooltip>
             <UTooltip
-              text="오늘"
+              :text="$t('calendar.today')"
               :kbds="['t']"
             >
               <UButton
-                label="오늘"
+                :label="$t('calendar.today')"
                 class="hidden sm:inline-flex"
                 :to="pathFor(todayDate())"
               />
             </UTooltip>
             <UTooltip
-              text="다음"
+              :text="$t('calendar.next')"
               :kbds="['arrowright']"
             >
               <UButton
                 icon="i-lucide-chevron-right"
-                aria-label="다음"
+                :aria-label="$t('calendar.next')"
                 prefetch-on="interaction"
                 :to="pathFor(nextDate)"
                 @click="setDirection('right')"
@@ -229,7 +231,7 @@ function onViewChange(value: string | number) {
       buttons borrow from the header -->
     <div class="lg:hidden absolute inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 flex items-center justify-between pointer-events-none *:pointer-events-auto">
       <UButton
-        label="오늘"
+        :label="$t('calendar.today')"
         color="neutral"
         variant="soft"
         size="sm"

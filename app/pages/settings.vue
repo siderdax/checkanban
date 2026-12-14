@@ -2,7 +2,9 @@
 const { primary, mode } = useTheme()
 import type { ApiToken } from '#shared/types'
 
-useHead({ title: '설정 · Chickanban' })
+const { t } = useI18n()
+
+useHead({ title: () => `${t('nav.settings')} · Chickanban` })
 
 const toast = useToast()
 const { data: tokens, refresh } = useFetch<ApiToken[]>('/api/tokens', { default: () => [] })
@@ -24,7 +26,7 @@ async function revoke(id: string) {
 
 async function copy(text: string) {
   await navigator.clipboard.writeText(text)
-  toast.add({ title: '복사됨', icon: 'i-lucide-clipboard-check', color: 'neutral' })
+  toast.add({ title: t('common.copied'), icon: 'i-lucide-clipboard-check', color: 'neutral' })
 }
 
 const mcpConfig = computed(() => JSON.stringify({
@@ -40,7 +42,7 @@ const mcpConfig = computed(() => JSON.stringify({
 <template>
   <UDashboardPanel id="settings">
     <template #header>
-      <UDashboardNavbar title="설정">
+      <UDashboardNavbar :title="$t('nav.settings')">
         <template #leading>
           <UDashboardSidebarCollapse />
         </template>
@@ -50,7 +52,7 @@ const mcpConfig = computed(() => JSON.stringify({
     <template #body>
       <div class="mx-auto w-full max-w-2xl space-y-8">
         <section class="space-y-3">
-          <h2 class="text-sm font-extrabold">화면</h2>
+          <h2 class="text-sm font-extrabold">{{ $t('settings.display') }}</h2>
           <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
             <!-- The mode preference lives in localStorage, unknown to the server render -->
             <ClientOnly>
@@ -59,7 +61,7 @@ const mcpConfig = computed(() => JSON.stringify({
                 v-for="item in COLOR_MODES"
                 :key="item.value"
                 :icon="item.icon"
-                :label="item.label"
+                :label="$t(item.key)"
                 color="neutral"
                 :variant="mode === item.value ? 'solid' : 'outline'"
                 size="sm"
@@ -71,7 +73,7 @@ const mcpConfig = computed(() => JSON.stringify({
                 <USkeleton class="h-8 w-56" />
               </template>
             </ClientOnly>
-            <div class="flex flex-wrap gap-1.5" role="radiogroup" aria-label="강조색">
+            <div class="flex flex-wrap gap-1.5" role="radiogroup" :aria-label="$t('settings.accent')">
               <button
                 v-for="(swatch, color) in PRIMARY_COLORS"
                 :key="color"
@@ -94,17 +96,17 @@ const mcpConfig = computed(() => JSON.stringify({
         <USeparator />
 
         <section class="space-y-3">
-          <h2 class="text-sm font-extrabold">API 토큰 · MCP</h2>
+          <h2 class="text-sm font-extrabold">{{ $t('settings.tokens') }}</h2>
           <form class="flex gap-2" @submit.prevent="createToken">
-            <UInput v-model="tokenName" placeholder="이름" class="flex-1" />
-            <UButton type="submit" label="토큰 발급" icon="i-lucide-key-round" />
+            <UInput v-model="tokenName" :placeholder="$t('settings.tokenName')" class="flex-1" />
+            <UButton type="submit" :label="$t('settings.issueToken')" icon="i-lucide-key-round" />
           </form>
 
-          <UAlert v-if="created" color="warning" variant="subtle" icon="i-lucide-key-round" title="한 번만 표시됩니다">
+          <UAlert v-if="created" color="warning" variant="subtle" icon="i-lucide-key-round" :title="$t('settings.onceOnly')">
             <template #description>
               <div class="mt-1 flex items-center gap-2">
                 <code class="min-w-0 flex-1 truncate font-mono text-xs">{{ created }}</code>
-                <UButton icon="i-lucide-copy" size="xs" color="neutral" variant="outline" square aria-label="복사" @click="copy(created!)" />
+                <UButton icon="i-lucide-copy" size="xs" color="neutral" variant="outline" square :aria-label="$t('common.copy')" @click="copy(created!)" />
               </div>
             </template>
           </UAlert>
@@ -113,20 +115,20 @@ const mcpConfig = computed(() => JSON.stringify({
             <li v-for="token in tokens" :key="token.id" class="flex items-center gap-3 px-3 py-2 text-sm">
               <span class="font-bold">{{ token.name }}</span>
               <code class="font-mono text-xs text-muted">{{ token.prefix }}…</code>
-              <span class="ms-auto text-xs text-dimmed">{{ token.lastUsedAt ? relativeTime(token.lastUsedAt) : '미사용' }}</span>
-              <UButton icon="i-lucide-trash-2" color="neutral" variant="ghost" size="xs" square aria-label="폐기" @click="revoke(token.id)" />
+              <span class="ms-auto text-xs text-dimmed">{{ token.lastUsedAt ? relativeTime(token.lastUsedAt) : $t('settings.unused') }}</span>
+              <UButton icon="i-lucide-trash-2" color="neutral" variant="ghost" size="xs" square :aria-label="$t('settings.revoke')" @click="revoke(token.id)" />
             </li>
           </ul>
 
           <div class="relative">
             <pre class="overflow-x-auto rounded-lg bg-elevated p-3 font-mono text-xs">{{ mcpConfig }}</pre>
-            <UButton icon="i-lucide-copy" size="xs" color="neutral" variant="ghost" square aria-label="복사" class="absolute right-2 top-2" @click="copy(mcpConfig)" />
+            <UButton icon="i-lucide-copy" size="xs" color="neutral" variant="ghost" square :aria-label="$t('common.copy')" class="absolute right-2 top-2" @click="copy(mcpConfig)" />
           </div>
         </section>
 
         <section class="space-y-3">
-          <h2 class="text-sm font-extrabold">데이터</h2>
-          <UButton label="JSON 내보내기" icon="i-lucide-download" color="neutral" variant="outline" to="/api/export" external />
+          <h2 class="text-sm font-extrabold">{{ $t('settings.data') }}</h2>
+          <UButton :label="$t('settings.exportJson')" icon="i-lucide-download" color="neutral" variant="outline" to="/api/export" external />
         </section>
       </div>
     </template>

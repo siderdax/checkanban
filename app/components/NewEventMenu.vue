@@ -64,18 +64,18 @@ async function onSubmit() {
     :content="content"
     :ui="{ content: 'p-2 w-72 max-w-[calc(100vw-1rem)]' }"
   >
-    <UTooltip text="새 일정" :kbds="['n']">
+    <UTooltip :text="$t('calendar.newEvent')" :kbds="['n']">
       <UButton
         icon="i-lucide-plus"
         size="sm"
-        aria-label="새 일정"
+        :aria-label="$t('calendar.newEvent')"
       />
     </UTooltip>
 
     <template #content>
       <UButton
         icon="i-lucide-calendar-plus"
-        label="새 일정"
+        :label="$t('calendar.newEvent')"
         color="neutral"
         variant="ghost"
         block
@@ -95,12 +95,12 @@ async function onSubmit() {
 
       <form @submit.prevent="onSubmit">
         <UFormField
-          label="빠른 일정 만들기"
+          :label="$t('calendar.quickEvent')"
           class="px-1 pb-1"
         >
           <UInput
             v-model="text"
-            placeholder="내일 오후 3시 회의"
+            :placeholder="$t('calendar.quickPlaceholder')"
             :loading="loading"
             :maxlength="100"
             autofocus
