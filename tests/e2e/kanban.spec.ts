@@ -107,6 +107,17 @@ test('MCP endpoint lists tools with a bearer token', async ({ page, playwright }
   })
   const body = await response.json()
   expect(body.result.tools.map((t: { name: string }) => t.name)).toContain('weekly_report')
+  expect(body.result.tools.map((t: { name: string }) => t.name)).toEqual(expect.arrayContaining(['create_event', 'update_project']))
+
+  // A tool call end to end: an event made over MCP shows up in the same account's list
+  const call = async (name: string, args: object) => (await (await request.post('/mcp', {
+    headers: { authorization: `Bearer ${token}` },
+    data: { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name, arguments: args } }
+  })).json()).result
+  const created = await call('create_event', { title: 'MCP 일정', date: '2031-03-04', startTime: '09:00' })
+  expect(created.isError).toBe(false)
+  const listed = JSON.parse((await call('list_events', { start: '2031-03-04', end: '2031-03-04' })).content[0].text)
+  expect(listed.map((event: { title: string }) => event.title)).toContain('MCP 일정')
   expect((await request.post('/mcp', { data: { jsonrpc: '2.0', id: 1, method: 'tools/list' } })).status()).toBe(401)
 })
 

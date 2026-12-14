@@ -281,3 +281,39 @@ describe('accounts are separate', () => {
     expect(repo.listTasks(a.id).map(item => item.title)).toEqual(['A의 작업'])
   })
 })
+
+describe('ops: projects and calendar events', () => {
+  const run = (name: string, args: object) => JSON.parse(runOp(repo, userId, name, args))
+
+  it('edits a project by name', () => {
+    run('create_project', { name: '옛 이름' })
+    const changed = run('update_project', { project: '옛 이름', name: '새 이름', color: 'rose', hidden: true })
+    expect(changed).toMatchObject({ name: '새 이름', color: 'rose', hidden: true })
+    expect(() => runOp(repo, userId, 'update_project', { project: '없음', name: 'x' })).toThrow('찾을 수 없습니다')
+  })
+
+  it('creates, lists, moves and deletes events, all-day and timed', () => {
+    const project = run('create_project', { name: '일정용' })
+    const timed = run('create_event', { title: '회의', date: '2026-12-15', startTime: '15:00', project: '일정용' })
+    expect(timed).toMatchObject({ start: '2026-12-15T15:00:00', end: '2026-12-15T16:00:00', allDay: false, project: '일정용' })
+    const allDay = run('create_event', { title: '출장', date: '2026-12-16', endDate: '2026-12-17' })
+    expect(allDay).toMatchObject({ start: '2026-12-16T00:00:00', end: '2026-12-18T00:00:00', allDay: true, project: null })
+
+    const listed = run('list_events', { start: '2026-12-15', end: '2026-12-17' })
+    expect(listed.map((event: { title: string }) => event.title).sort()).toEqual(['출장', '회의'])
+
+    const moved = run('update_event', { id: timed.id, date: '2026-12-18', startTime: '10:30' })
+    expect(moved).toMatchObject({ start: '2026-12-18T10:30:00', end: '2026-12-18T11:30:00' })
+    const trip = run('update_event', { id: allDay.id, date: '2026-12-20' })
+    expect(trip).toMatchObject({ start: '2026-12-20T00:00:00', end: '2026-12-22T00:00:00', allDay: true })
+    expect(run('update_event', { id: timed.id, title: '주간 회의' })).toMatchObject({ title: '주간 회의', start: '2026-12-18T10:30:00' })
+    expect(run('update_event', { id: timed.id, startTime: null })).toMatchObject({ allDay: true, start: '2026-12-18T00:00:00' })
+    expect(run('update_event', { id: timed.id, project: null }).project).toBeNull()
+    expect(project.id).toBeTruthy()
+
+    expect(run('delete_event', { id: timed.id })).toEqual({ deleted: timed.id })
+    expect(() => runOp(repo, userId, 'delete_event', { id: timed.id })).toThrow('찾을 수 없습니다')
+    expect(() => runOp(repo, userId, 'create_event', { title: 'x', date: '2026-12-15', startTime: '15:00', endTime: '14:00' })).toThrow('빠릅니다')
+    expect(() => runOp(repo, userId, 'delete_event', { id: 'task_abc' })).toThrow('작업 일정')
+  })
+})
