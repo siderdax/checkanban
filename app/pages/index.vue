@@ -40,9 +40,20 @@ const projectItems = computed(() => [
   { label: t('common.noProject'), value: 'none' }
 ])
 
+// A dropped card stays where it was put until the reload after its save is in: parts of
+// that reload (the project list) arrive first and would redraw it from the old tasks
+type Move = Partial<Pick<Task, 'status' | 'projectId' | 'sortOrder' | 'completedAt'>>
+const moves = shallowRef<Record<string, Move>>({})
+
+const tasks = computed(() => {
+  const list = data.value ?? []
+  if (!Object.keys(moves.value).length) return list
+  return list.map(task => ({ ...task, ...moves.value[task.id] })).sort((a, b) => a.sortOrder - b.sortOrder)
+})
+
 const visibleTasks = computed(() => {
   const q = search.value.trim().toLowerCase()
-  return (data.value ?? []).filter((task) => {
+  return tasks.value.filter((task) => {
     if (projectFilter.value.length && !projectFilter.value.includes(task.projectId ?? 'none')) return false
     if (q && !`${task.title} ${task.summary}`.toLowerCase().includes(q)) return false
     return true
@@ -157,15 +168,24 @@ async function onDragEnd(event: DraggableEvent) {
       : next == null ? prev + 1024
         : (prev + next) / 2
 
-  const patch: Record<string, unknown> = { sortOrder }
+  const patch: Omit<Move, 'completedAt'> = { sortOrder }
   if (task.status !== toStatus) patch.status = toStatus
   if (groupByProject.value && laneKey !== (task.projectId ?? 'none')) patch.projectId = laneKey === 'none' ? null : laneKey
   if (!patch.status && !('projectId' in patch) && event.oldIndex === event.newIndex && event.from === event.to) return
 
+  const move: Move = { ...patch }
+  if (patch.status) move.completedAt = toStatus === 'done' ? new Date().toISOString() : null
+  moves.value = { ...moves.value, [task.id]: move }
   try {
     await updateTask(task.id, patch)
   } catch {
-    rebuildCells()
+    // updateTask has told; letting go of the move below puts the card back
+  } finally {
+    // unless the same card has been moved again meanwhile
+    if (moves.value[task.id] === move) {
+      const { [task.id]: _, ...rest } = moves.value
+      moves.value = rest
+    }
   }
 }
 

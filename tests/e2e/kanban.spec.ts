@@ -74,6 +74,47 @@ test('drag a card onto the bottom of another column', async ({ page }) => {
   await expect(page.getByTestId('cell-review').getByTestId('task-card').filter({ hasText: title })).toBeVisible()
 })
 
+test('a dropped card does not flash back while the board reloads', async ({ page }) => {
+  await login(page)
+  const title = `깜빡임 ${Date.now()}`
+  await createTask(page, title)
+  await page.waitForLoadState('networkidle')
+  await page.waitForTimeout(300)
+  // The task list answers after the project list, as a long one does
+  await page.route(/\/api\/tasks\?/, async (route) => {
+    await new Promise(resolve => setTimeout(resolve, 500))
+    await route.continue()
+  })
+
+  const card = page.getByTestId('cell-todo').getByTestId('task-card').filter({ hasText: title })
+  const from = (await card.boundingBox())!
+  const to = (await page.getByTestId('cell-review').first().boundingBox())!
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(from.x + from.width / 2 + 12, from.y + from.height / 2 + 6, { steps: 4 })
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height - 8, { steps: 25 })
+  await page.waitForTimeout(200)
+
+  // Every frame painted after the drop: is the card back where it came from?
+  await page.evaluate((title) => {
+    const state = window as unknown as { flashes: number, dropped: boolean }
+    state.flashes = 0
+    window.addEventListener('pointerup', () => { state.dropped = true }, { capture: true, once: true })
+    const frame = () => {
+      const back = [...document.querySelectorAll('[data-testid="cell-todo"] > :not(.sortable-fallback)')]
+        .some(el => el.textContent?.includes(title))
+      if (state.dropped && back) state.flashes++
+      requestAnimationFrame(frame)
+    }
+    requestAnimationFrame(frame)
+  }, title)
+  await page.mouse.up()
+
+  await page.waitForTimeout(2500)
+  await expect(page.getByTestId('cell-review').getByTestId('task-card').filter({ hasText: title })).toBeVisible()
+  expect(await page.evaluate(() => (window as unknown as { flashes: number }).flashes)).toBe(0)
+})
+
 test('delete a task from the peek', async ({ page }) => {
   await login(page)
   const title = `삭제 ${Date.now()}`
