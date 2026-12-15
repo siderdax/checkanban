@@ -32,6 +32,12 @@ const COLORS: Record<NoticeKind, 'success' | 'info' | 'error'> = {
   eventDeleted: 'error'
 }
 
+/** A status change takes the colours of the lane it moved to */
+function statusUi(status: TaskStatus) {
+  const lane = STATUS_CLASSES[status]
+  return lane ? { root: lane.toast.root, icon: lane.toast.icon, progress: lane.toast.progress, description: `font-bold ${lane.text}` } : undefined
+}
+
 /** Toasts for what MCP, the agent or a script changed. A task's toast opens it */
 export function useNoticeToasts() {
   const toast = useToast()
@@ -53,8 +59,7 @@ export function useNoticeToasts() {
         description: kind === 'taskStatus' ? t(`status.${detail}`) : t(`notice.${kind}`),
         icon: ICONS[kind],
         color: kind === 'taskStatus' && detail === 'done' ? 'success' : COLORS[kind],
-        // The new status in its lane's colour
-        ui: kind === 'taskStatus' ? { description: `font-bold ${STATUS_CLASSES[detail as TaskStatus]?.text ?? ''}` } : undefined,
+        ui: kind === 'taskStatus' || kind === 'taskCreated' ? statusUi(detail as TaskStatus) : undefined,
         onClick: taskId ? () => openTask(taskId) : undefined
       })
     }

@@ -13,7 +13,7 @@ export function announcing(repo: Repository): Repository {
     ...repo,
     createTask(userId, input) {
       const task = repo.createTask(userId, input)
-      tell(userId, { kind: 'taskCreated', title: task.title, taskId: task.id })
+      tell(userId, { kind: 'taskCreated', title: task.title, taskId: task.id, detail: task.status })
       return task
     },
     updateTask(userId, id, patch) {

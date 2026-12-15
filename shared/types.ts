@@ -131,7 +131,7 @@ export interface CalendarData {
 export const NOTICE_KINDS = ['taskCreated', 'taskStatus', 'taskUpdated', 'taskDeleted', 'worklogAdded', 'projectCreated', 'projectUpdated', 'projectDeleted', 'eventCreated', 'eventUpdated', 'eventDeleted'] as const
 export type NoticeKind = typeof NOTICE_KINDS[number]
 
-/** Something changed by an outside actor, shown as a toast. `detail` is the new status for `taskStatus` */
+/** Something changed by an outside actor, shown as a toast. `detail` is the status a task is in, for `taskCreated` and `taskStatus` */
 export interface Notice {
   id: number
   kind: NoticeKind
