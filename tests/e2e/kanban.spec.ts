@@ -36,7 +36,7 @@ test('create a task, edit it in the peek, log work, see it in daily and weekly',
   await page.waitForTimeout(900)
   await page.keyboard.press('Escape')
 
-  await page.goto('/daily')
+  await page.goto(`/daily?date=${today()}`)
   await expect(page.getByTestId('report-task').filter({ hasText: title })).toContainText('오늘 첫 구현')
 
   // The report week containing today (weeks run Fri → Thu; weekends roll into the next report).

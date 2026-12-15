@@ -8,7 +8,7 @@ useHead({ title: () => `${t('nav.daily')} · Chickanban` })
 
 const route = useRoute()
 const router = useRouter()
-const today = useReportDay()
+const today = useToday()
 const toast = useToast()
 
 const date = computed({

@@ -9,7 +9,6 @@ useHead({ title: () => `${t('nav.weekly')} · Chickanban` })
 const route = useRoute()
 const router = useRouter()
 const today = useToday()
-const workDay = useReportDay()
 const toast = useToast()
 
 const anchor = computed({
@@ -117,7 +116,7 @@ defineShortcuts({
             <NuxtLink
               :to="`/daily?date=${day}`"
               class="mb-2 block text-sm font-extrabold hover:text-primary"
-              :class="day === workDay ? 'text-primary' : ''"
+              :class="day === today ? 'text-primary' : ''"
             >
               {{ dayShort(day) }}
             </NuxtLink>
