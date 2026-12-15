@@ -24,10 +24,10 @@ export const COLOR_CLASSES: Record<ProjectColor, { dot: string, soft: string }> 
   rose: { dot: 'bg-rose-300', soft: 'bg-rose-100 text-rose-800 dark:bg-rose-400/20 dark:text-rose-200' }
 }
 
-export const STATUS_CLASSES: Record<TaskStatus, { dot: string, soft: string, column: string }> = {
-  todo: { dot: 'bg-stone-400', soft: 'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300', column: 'bg-stone-100/70 dark:bg-stone-800/50 dark:ring-1 dark:ring-inset dark:ring-stone-700/40' },
-  doing: { dot: 'bg-blue-500', soft: 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300', column: 'bg-blue-50/60 dark:bg-blue-900/25 dark:ring-1 dark:ring-inset dark:ring-blue-800/30' },
-  testing: { dot: 'bg-pink-500', soft: 'bg-pink-50 text-pink-700 dark:bg-pink-950/60 dark:text-pink-300', column: 'bg-pink-50/60 dark:bg-pink-900/25 dark:ring-1 dark:ring-inset dark:ring-pink-800/30' },
-  review: { dot: 'bg-purple-500', soft: 'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300', column: 'bg-purple-50/60 dark:bg-purple-900/25 dark:ring-1 dark:ring-inset dark:ring-purple-800/30' },
-  done: { dot: 'bg-green-500', soft: 'bg-green-50 text-green-700 dark:bg-green-950/60 dark:text-green-300', column: 'bg-green-50/60 dark:bg-green-900/25 dark:ring-1 dark:ring-inset dark:ring-green-800/30' }
+export const STATUS_CLASSES: Record<TaskStatus, { dot: string, soft: string, text: string, column: string }> = {
+  todo: { dot: 'bg-stone-400', soft: 'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300', text: 'text-stone-600 dark:text-stone-300', column: 'bg-stone-100/70 dark:bg-stone-800/50 dark:ring-1 dark:ring-inset dark:ring-stone-700/40' },
+  doing: { dot: 'bg-blue-500', soft: 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300', text: 'text-blue-700 dark:text-blue-300', column: 'bg-blue-50/60 dark:bg-blue-900/25 dark:ring-1 dark:ring-inset dark:ring-blue-800/30' },
+  testing: { dot: 'bg-pink-500', soft: 'bg-pink-50 text-pink-700 dark:bg-pink-950/60 dark:text-pink-300', text: 'text-pink-700 dark:text-pink-300', column: 'bg-pink-50/60 dark:bg-pink-900/25 dark:ring-1 dark:ring-inset dark:ring-pink-800/30' },
+  review: { dot: 'bg-purple-500', soft: 'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300', text: 'text-purple-700 dark:text-purple-300', column: 'bg-purple-50/60 dark:bg-purple-900/25 dark:ring-1 dark:ring-inset dark:ring-purple-800/30' },
+  done: { dot: 'bg-green-500', soft: 'bg-green-50 text-green-700 dark:bg-green-950/60 dark:text-green-300', text: 'text-green-700 dark:text-green-300', column: 'bg-green-50/60 dark:bg-green-900/25 dark:ring-1 dark:ring-inset dark:ring-green-800/30' }
 }

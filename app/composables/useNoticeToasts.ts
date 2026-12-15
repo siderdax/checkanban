@@ -1,4 +1,4 @@
-import type { Notice, NoticeKind } from '#shared/types'
+import type { Notice, NoticeKind, TaskStatus } from '#shared/types'
 
 const GATHER_MS = 500
 const MAX_SHOWN = 3 // more than this at once becomes a single count
@@ -17,6 +17,21 @@ const ICONS: Record<NoticeKind, string> = {
   eventDeleted: 'i-lucide-calendar-x'
 }
 
+// Made → green, changed → blue, removed → red
+const COLORS: Record<NoticeKind, 'success' | 'info' | 'error'> = {
+  taskCreated: 'success',
+  taskStatus: 'info',
+  taskUpdated: 'info',
+  taskDeleted: 'error',
+  worklogAdded: 'success',
+  projectCreated: 'success',
+  projectUpdated: 'info',
+  projectDeleted: 'error',
+  eventCreated: 'success',
+  eventUpdated: 'info',
+  eventDeleted: 'error'
+}
+
 /** Toasts for what MCP, the agent or a script changed. A task's toast opens it */
 export function useNoticeToasts() {
   const toast = useToast()
@@ -29,7 +44,7 @@ export function useNoticeToasts() {
     const notices = pending
     pending = []
     if (notices.length > MAX_SHOWN) {
-      toast.add({ title: t('notice.many', { count: notices.length }), icon: 'i-lucide-bell', color: 'neutral' })
+      toast.add({ title: t('notice.many', { count: notices.length }), icon: 'i-lucide-bell', color: 'info' })
       return
     }
     for (const { kind, title, detail, taskId } of notices) {
@@ -37,7 +52,9 @@ export function useNoticeToasts() {
         title,
         description: kind === 'taskStatus' ? t(`status.${detail}`) : t(`notice.${kind}`),
         icon: ICONS[kind],
-        color: 'neutral',
+        color: kind === 'taskStatus' && detail === 'done' ? 'success' : COLORS[kind],
+        // The new status in its lane's colour
+        ui: kind === 'taskStatus' ? { description: `font-bold ${STATUS_CLASSES[detail as TaskStatus]?.text ?? ''}` } : undefined,
         onClick: taskId ? () => openTask(taskId) : undefined
       })
     }

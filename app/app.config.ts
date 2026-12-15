@@ -309,6 +309,23 @@ export default defineAppConfig({
           trigger: 'pointer-coarse:py-1 pointer-coarse:text-sm'
         }
       }]
+    },
+    toast: {
+      // A toast stays opaque over the page, so the colour is mixed into the surface
+      // instead of laid over it. Spelled out because Tailwind reads classes as written
+      compoundVariants: [{
+        color: 'success',
+        class: { root: 'ring-success/40 bg-[color-mix(in_oklab,var(--ui-success)_12%,var(--ui-bg))]' }
+      }, {
+        color: 'info',
+        class: { root: 'ring-info/40 bg-[color-mix(in_oklab,var(--ui-info)_12%,var(--ui-bg))]' }
+      }, {
+        color: 'warning',
+        class: { root: 'ring-warning/40 bg-[color-mix(in_oklab,var(--ui-warning)_12%,var(--ui-bg))]' }
+      }, {
+        color: 'error',
+        class: { root: 'ring-error/40 bg-[color-mix(in_oklab,var(--ui-error)_12%,var(--ui-bg))]' }
+      }]
     }
   }
 })
