@@ -1,28 +1,5 @@
-// Authenticated proxy to the LangGraph agent server. The browser never talks to the agent directly,
-// and the user id is injected server-side so agent tools are always scoped to the session user.
-type Json = Record<string, any>
-
-function withUser(config: Json | undefined, userId: string): Json {
-  return { ...(config ?? {}), configurable: { ...(config?.configurable ?? {}), userId } }
-}
-
-/** Returns the rewritten body, or null when the request starts no run. */
-function injectUser(path: string, body: Json, userId: string): Json | null {
-  // Legacy run endpoints: /runs, /runs/stream, /runs/wait, /threads/{id}/runs[/stream|/wait]
-  if (/(^|\/)runs(\/stream|\/wait)?$/.test(path)) {
-    return { ...body, config: withUser(body.config, userId) }
-  }
-  // Streaming protocol (@langchain/vue useStream): POST /threads/{id}/commands { method: 'run.start', params }
-  if (/(^|\/)commands$/.test(path)) {
-    const commands = Array.isArray(body) ? body : [body]
-    const rewritten = commands.map(command => command?.method === 'run.start'
-      ? { ...command, params: { ...(command.params ?? {}), config: withUser(command.params?.config, userId) } }
-      : command)
-    return Array.isArray(body) ? rewritten as unknown as Json : rewritten[0]
-  }
-  return null
-}
-
+// Authenticated proxy to the LangGraph agent server. The browser never talks to the agent directly;
+// server/utils/agent-gateway.ts decides what gets through and injects the session user id.
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig(event)
   const userId = getUserId(event)
@@ -36,22 +13,19 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 503, statusMessage: '에이전트 서버가 꺼져 있습니다.' })
   }
 
-  const target = `${base}/${path}${getRequestURL(event).search}`
-  if (event.method === 'POST') {
-    const body = await readBody(event).catch(() => null) as Json | null
-    const rewritten = body && typeof body === 'object' ? injectUser(path, body, userId) : null
-    if (rewritten) {
-      const headers = getProxyRequestHeaders(event)
-      delete headers['content-length']
-      headers['content-type'] = 'application/json'
-      return sendProxy(event, target, { fetchOptions: { method: 'POST', body: JSON.stringify(rewritten), headers } })
-    }
-    if (body !== null) {
-      const headers = getProxyRequestHeaders(event)
-      delete headers['content-length']
-      headers['content-type'] = 'application/json'
-      return sendProxy(event, target, { fetchOptions: { method: 'POST', body: JSON.stringify(body), headers } })
-    }
-  }
-  return proxyRequest(event, target)
+  const body = event.method === 'POST' ? await readBody(event).catch(() => undefined) : undefined
+  const allowed = await authorizeAgentRequest(event.method, path, body, {
+    agentUrl: base,
+    assistantId: 'kanban_agent',
+    userId
+  })
+  if (!allowed) throw createError({ statusCode: 404, statusMessage: 'Not found' })
+
+  // Browser headers stay here: the agent server copies x-* headers into the run config.
+  const headers: Record<string, string> = { accept: getRequestHeader(event, 'accept') ?? 'application/json' }
+  if (allowed.body) headers['content-type'] = 'application/json'
+
+  return sendProxy(event, `${base}/${path}${getRequestURL(event).search}`, {
+    fetchOptions: { method: event.method, headers, body: allowed.body && JSON.stringify(allowed.body) }
+  })
 })

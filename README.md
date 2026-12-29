@@ -65,6 +65,7 @@ pnpm typecheck
 ```
 app/        페이지(보드·목록·일간·주간·캘린더·프로젝트·설정), 컴포넌트, composables
 server/     API, 인증 미들웨어(세션 + Bearer), /mcp, lib/ops.ts(에이전트·MCP 공용 도구)
+            /api/agent는 utils/agent-gateway.ts가 허용한 채팅 요청만, 본인 대화에 대해서만 넘긴다
 agent/      LangGraph deep agent (도구 = server/lib/ops.ts)
 shared/     타입, zod 스키마, 날짜 유틸(reportWeek), 캘린더 배치(calendar.ts)
 docs/       리서치(Nuxt UI 템플릿), Hermes 연동
